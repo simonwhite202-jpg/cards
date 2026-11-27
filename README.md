@@ -1,4 +1,4 @@
-# Cards
+# Doable
 
 A very simple task tool built on the ADHD prompt-card habit: **one task per card**, kept in piles.
 
@@ -51,9 +51,9 @@ There are no passwords. You enter your email and get a 6-digit code. A new email
 
 Codes are emailed through [Resend](https://resend.com) once two variables are set:
 - `RESEND_API_KEY`
-- `EMAIL_FROM`, e.g. `Cards <cards@your-domain>`, from a domain verified in Resend
+- `EMAIL_FROM`, e.g. `Doable <doable@basedesigns.co.uk>`, from a domain verified in Resend
 
-Until then, nothing is emailed. Each code is printed in the server's log instead (`[email not set up] Cards code for …`), which is enough to try it out yourself.
+Until then, nothing is emailed. Each code is printed in the server's log instead (`[email not set up] Doable code for …`), which is enough to try it out yourself.
 
 ## Run it on your computer
 
@@ -70,7 +70,7 @@ Open http://localhost:3000 in any browser, enter any email, and copy the code fr
 1. In Railway, choose **New Project → Deploy from GitHub repo** and pick this repository. Railway sees `package.json` and runs `npm start`.
 2. **Storage:** add a volume mounted at `/data`. Without one, every card is lost on each redeploy. The database goes on the volume automatically, or set `DB_FILE=/data/cards.db`.
 3. **Variables:** `RESEND_API_KEY` and `EMAIL_FROM` (see above).
-4. **Domain:** under **Settings → Networking**, generate a domain or add your own. HTTPS is automatic.
+4. **Domain:** under **Settings → Networking**, generate a domain or add your own. HTTPS is automatic. For your own, such as `doable.basedesigns.co.uk`, Railway shows two records to add where the domain's DNS is managed: a CNAME for the address and a TXT record proving you own it.
 
 It works in any modern browser, on a computer, tablet or phone. Your cards live on the server, so you see the same piles everywhere you sign in.
 

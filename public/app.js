@@ -1,4 +1,4 @@
-// Cards: one task per card. Write cards onto the To do pile; each day, go through the pile and pick what you'll do today;
+// Doable: one task per card. Write cards onto the To do pile; each day, go through the pile and pick what you'll do today;
 // tick them off onto the Done pile, which remembers what you did and when. A card can have a date: it waits until then and
 // puts itself in Today on the day. The calendar shows what was done (and what's coming) day by day, and search finds any card.
 'use strict';
@@ -80,7 +80,7 @@ async function api(method, url, body) {
   const opts = { method, headers: {} };
   if (method !== 'GET') { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body || {}); }
   let r;
-  try { r = await fetch(url, opts); } catch { throw new Error('Can’t reach Cards just now. Check your connection.'); }
+  try { r = await fetch(url, opts); } catch { throw new Error('Can’t reach Doable just now. Check your connection.'); }
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && !url.startsWith('/api/login')) { showSignIn(); throw Object.assign(new Error('Signed out'), { quiet: true }); }
   if (!r.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
@@ -631,7 +631,7 @@ function showSignIn(step = 'email', email = '') {
   home = null; sheet = null; cards.clear(); state.email = null; state.returned = null;
   const msg = h('p', { class: 'form-msg', role: 'alert' });
   const brand = h('div', { class: 'brand' }, h('span', { class: 'stack logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-    h('h1', {}, 'Cards'), h('p', {}, 'One task per card.'));
+    h('h1', {}, 'Doable'), h('p', {}, 'One task per card.'));
   let form, input;
   if (step === 'email') {
     input = h('input', { class: 'field', type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'off', spellcheck: 'false',
@@ -679,7 +679,7 @@ async function start() {
   try { await load(); }
   catch (e) {
     if (e.quiet) return;
-    app.replaceChildren(h('section', { class: 'signin' }, h('div', { class: 'empty' }, h('h2', {}, 'Can’t open Cards'), h('p', {}, e.message),
+    app.replaceChildren(h('section', { class: 'signin' }, h('div', { class: 'empty' }, h('h2', {}, 'Can’t open Doable'), h('p', {}, e.message),
       h('button', { class: 'btn primary', type: 'button', onclick: start }, 'Try again'))));
   }
 }

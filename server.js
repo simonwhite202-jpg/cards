@@ -1,4 +1,4 @@
-// Cards: one task per card, in three piles (To do, Today, Done). Zero-dependency Node server (Node 22.13+).
+// Doable: one task per card, in three piles (To do, Today, Done). Zero-dependency Node server (Node 22.13+).
 // Run: node server.js   then open http://localhost:3000
 'use strict';
 process.removeAllListeners('warning');                       // node:sqlite prints an ExperimentalWarning on load
@@ -9,7 +9,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
-const APP_NAME = 'Cards';
+const APP_NAME = 'Doable';
 const PORT = Number(process.env.PORT) || 3000;
 // The database must live on persistent storage. On Railway an attached volume is announced in RAILWAY_VOLUME_MOUNT_PATH.
 const DB_FILE = process.env.DB_FILE || path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data'), 'cards.db');

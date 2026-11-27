@@ -1,6 +1,6 @@
 {
-  "name": "Cards",
-  "short_name": "Cards",
+  "name": "Doable",
+  "short_name": "Doable",
   "description": "One task per card.",
   "start_url": "/",
   "display": "standalone",

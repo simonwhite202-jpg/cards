@@ -19,7 +19,7 @@ const EMAIL_ON = !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const CODE_TTL = 15 * MIN, CODE_TRIES = 5, CODE_GAP = 30e3, CODES_PER_HOUR = 5;
 const SESSION_TTL = 365 * DAY;
-const MAX_TEXT = 500;
+const MAX_TEXT = 500, MAX_NOTES = 5000;
 // later = waiting for its date (due_on), out of the daily sort; bin = thrown away, emptied after 30 days
 const PILES = ['todo', 'today', 'later', 'done', 'bin'];
 
@@ -43,7 +43,7 @@ for (const col of ['sorted_on', 'password_hash'])
 // due_on = the day the card is for, if it has one: until then it waits in 'later', and on the day it goes back on top of To do.
 const CARDS_TABLE = `CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   text TEXT NOT NULL, pile TEXT NOT NULL DEFAULT 'todo' CHECK (pile IN ('todo','today','later','done','bin')), pos REAL NOT NULL DEFAULT 0,
-  today_on TEXT, due_on TEXT, done_at TEXT, binned_at TEXT, created_at TEXT NOT NULL)`;
+  today_on TEXT, due_on TEXT, done_at TEXT, binned_at TEXT, created_at TEXT NOT NULL, notes TEXT)`;
 // A database from the first version has no dates and no 'later' pile: rebuild its cards table, keeping every card.
 const oldCards = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='cards'").get();
 if (oldCards && !oldCards.sql.includes('due_on')) {
@@ -61,6 +61,8 @@ db.exec(`${CARDS_TABLE};
 CREATE INDEX IF NOT EXISTS cards_by_pile ON cards (user_id, pile, pos);
 CREATE INDEX IF NOT EXISTS cards_by_done ON cards (user_id, pile, done_at);
 CREATE INDEX IF NOT EXISTS cards_by_due ON cards (user_id, due_on);`);
+// notes = anything more about the card (a number to call, what to ask), shown when it's opened
+if (!db.prepare("SELECT 1 FROM pragma_table_info('cards') WHERE name='notes'").get()) db.exec('ALTER TABLE cards ADD COLUMN notes TEXT');
 const stmts = new Map();
 const stmt = sql => stmts.get(sql) || stmts.set(sql, db.prepare(sql)).get(sql);
 const get = (sql, ...a) => stmt(sql).get(...a);
@@ -68,7 +70,7 @@ const all = (sql, ...a) => stmt(sql).all(...a);
 const run = (sql, ...a) => stmt(sql).run(...a);
 function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } }
 
-const CARD = 'SELECT id, text, pile, pos, today_on, due_on, done_at, created_at FROM cards';
+const CARD = 'SELECT id, text, notes, pile, pos, today_on, due_on, done_at, created_at FROM cards';
 const nowIso = () => new Date().toISOString();
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 function fail(status, message, extra) { throw Object.assign(new Error(message), { status, extra }); }
@@ -228,6 +230,12 @@ function currentUser(req, res) {
 
 // ---------------------------------------------------------------- cards
 const isDate = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+// notes keep their line breaks; nothing but spaces counts as no notes
+function cleanNotes(t) {
+  const notes = String(t ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim();
+  if (notes.length > MAX_NOTES) fail(400, `That’s a lot of notes. Keep them under ${MAX_NOTES} characters.`);
+  return notes || null;
+}
 function cleanText(t) {
   const text = String(t ?? '').replace(/\s+/g, ' ').trim();
   if (!text) fail(400, 'A card needs a few words.');
@@ -283,12 +291,12 @@ function calendar(user, url) {
     OR (pile IN ('todo','today','later') AND due_on BETWEEN ? AND ?))`, user.id, q('from'), q('to'), q('start'), q('end')) };
 }
 
-// Every card (done or not) containing all the words searched for, most recent first.
+// Every card (done or not) containing all the words searched for, in its words or notes, most recent first.
 function search(user, url) {
   const words = String(url.searchParams.get('q') || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
   if (!words.length) return { cards: [] };
   const like = w => `%${w.replace(/[\\%_]/g, m => '\\' + m)}%`;
-  return { cards: all(CARD + " WHERE user_id=? AND pile != 'bin' AND " + words.map(() => "lower(text) LIKE ? ESCAPE '\\'").join(' AND ')
+  return { cards: all(CARD + " WHERE user_id=? AND pile != 'bin' AND " + words.map(() => "lower(text || ' ' || COALESCE(notes, '')) LIKE ? ESCAPE '\\'").join(' AND ')
     + ' ORDER BY COALESCE(done_at, created_at) DESC LIMIT 60', user.id, ...words.map(like)) };
 }
 
@@ -318,6 +326,7 @@ function updateCard(user, id, body) {
   const today = isDate(body.date) ? body.date : null;
   return tx(() => {
     if (body.text !== undefined) run('UPDATE cards SET text=? WHERE id=?', cleanText(body.text), id);
+    if (body.notes !== undefined) run('UPDATE cards SET notes=? WHERE id=?', cleanNotes(body.notes), id);
     let pile = body.pile;
     if (body.due_on !== undefined) {
       if (card.pile === 'done' || card.pile === 'bin') fail(400, 'Only cards still to do can have a date.');

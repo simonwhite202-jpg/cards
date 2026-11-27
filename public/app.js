@@ -40,6 +40,7 @@ const ICON = {
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>',
+  notes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
 };
 // the logo: a forest tick box, and "doable" (always lowercase)
 const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0B3829" stroke="none"/>'
@@ -226,12 +227,15 @@ function paint() {
 }
 
 function todayCard(c) {
-  const el = h('article', { class: 'card today-card' });
+  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but the tick
   const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) }, h('span', { html: ICON.check }));
-  el.append(tick, h('button', { class: 'card-text', type: 'button', onclick: () => openCard(c) }, h('span', { class: 't' }, c.text), chip(c)));
+  el.append(tick, h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)));
   return el;
 }
 const chip = c => c.due_on ? h('span', { class: 'chip' }, h('span', { html: ICON.cal }), shortDay(c.due_on)) : '';
+const noteMark = c => c.notes ? h('span', { class: 'note-mark', title: 'Has notes', 'aria-label': 'Has notes', html: ICON.notes }) : '';
+// what's on a card besides its words: its date, and a mark if it has notes
+const extras = c => (c.due_on || c.notes) ? h('span', { class: 'extras' }, chip(c), noteMark(c)) : '';
 
 function emptyToday(todoCount) {
   const box = h('div', { class: 'empty' });
@@ -403,7 +407,7 @@ function openPile() {
     ...(coming.length ? [h('h3', { class: 'day-head' }, 'Coming up', h('span', {}, coming.length)), spread(coming)] : []));
   }
 }
-const spread = list => h('div', { class: 'grid' }, list.map(c => h('button', { class: 'card mini', type: 'button', onclick: () => openCard(c) }, chip(c), h('span', { class: 'txt' }, c.text))));
+const spread = list => h('div', { class: 'grid' }, list.map(c => h('button', { class: 'card mini', type: 'button', onclick: () => openCard(c) }, extras(c), h('span', { class: 'txt' }, c.text))));
 
 // The calendar: what was done each day (and what's set for days to come), and a search through every card.
 function openCalendar() {
@@ -514,7 +518,7 @@ function openCalendar() {
 function row(c, withDay) {
   const done = c.pile === 'done';
   return h('button', { class: `card row${done ? ' is-done' : ''}`, type: 'button', onclick: () => openCard(c) },
-    h('span', { class: 'what' }, h('span', { class: 't' }, c.text), h('span', { class: 'sub' }, status(c, withDay))));
+    h('span', { class: 'what' }, h('span', { class: 't' }, c.text, noteMark(c)), h('span', { class: 'sub' }, status(c, withDay))));
 }
 function status(c, withDay) {
   if (c.pile === 'done') return withDay ? `${onDay(c.done_at, 'Done')} at ${timeOf(c.done_at)}` : `Done at ${timeOf(c.done_at)}`;
@@ -522,7 +526,7 @@ function status(c, withDay) {
   return `Not done yet · ${c.pile === 'today' ? 'in Today' : 'on your pile'}`;
 }
 
-// One card, picked up: change its words (Edit, or tap them), give it a date, or move it
+// The full card: where it stands, its words and notes (both editable), its date, and when it was written. Move it from here too.
 function openCard(c) {
   const field = h('textarea', { class: 'card-edit', rows: 1, maxlength: 500, 'aria-label': 'The card’s words', enterkeyhint: 'done' });
   field.value = c.text;
@@ -532,8 +536,19 @@ function openCard(c) {
   // saved as soon as you finish: tap away, or Enter (Done on a phone's keyboard)
   field.addEventListener('blur', () => { if (!tidyText(field.value)) field.value = c.text; else if (rename(c, field.value)) toast('Saved'); grow(); });
   const editing = () => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); };
+  const notes = h('textarea', { class: 'card-notes', rows: 3, maxlength: 5000, 'aria-label': 'Notes',
+    placeholder: 'Add notes: a number to call, what to ask, anything that helps' });
+  notes.value = c.notes || '';
+  const growNotes = () => { notes.style.height = 'auto'; notes.style.height = `${Math.max(notes.scrollHeight, 72)}px`; };
+  notes.addEventListener('input', growNotes);
+  notes.addEventListener('blur', () => {
+    const v = notes.value.replace(/[ \t]+$/gm, '').trim() || null;
+    if (v === (c.notes || null)) return;
+    c.notes = v; paint(); save(c, { notes: v }); toast('Saved');
+  });
   const editButton = h('button', { class: 'when', type: 'button', onclick: editing }, h('span', { html: ICON.pen }), 'Edit');
-  const meta = c.pile === 'done' ? `${onDay(c.done_at, 'Done')} at ${timeOf(c.done_at)}` : onDay(c.created_at, 'Written');
+  const where = { todo: 'On your To do pile', today: 'In Today', later: `Coming up ${onThe(c.due_on || dateKey())}`, done: `${onDay(c.done_at || new Date().toISOString(), 'Done')} at ${timeOf(c.done_at || new Date().toISOString())}` }[c.pile];
+  const meta = onDay(c.created_at, 'Written');
   const act = (label, cls, fn, first) => h('button', { class: `btn ${cls}`, type: 'button', autofocus: first, onclick: () => { d.close(); fn(); } }, label);
   const actions = {
     todo: [act('Do today', 'primary', () => move(c, 'today'), true)],
@@ -545,12 +560,12 @@ function openCard(c) {
     c.pile !== 'done' && datePicker(c.due_on, due => { d.close(); setDate(c, due); }).el,
     c.pile !== 'done' && c.due_on && h('button', { class: 'x', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => { d.close(); setDate(c, null); } }));
   const d = modal('detail', h('div', { class: 'detail-inner' },
-    h('div', { class: 'card big' }, field, h('p', { class: 'meta' }, meta)),
+    h('article', { class: 'card full' }, h('p', { class: 'where' }, where), field, notes, h('p', { class: 'meta' }, meta)),
     tools,
     h('div', { class: 'actions' }, actions),
     h('button', { class: 'btn quiet', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Throw away')));
-  d.addEventListener('close', () => rename(c, field.value));
-  requestAnimationFrame(grow);
+  d.addEventListener('close', () => { rename(c, field.value); notes.dispatchEvent(new Event('blur')); });
+  requestAnimationFrame(() => { grow(); growNotes(); });
 }
 function doneLater(c) {
   const was = c.pos;

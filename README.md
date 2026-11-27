@@ -32,10 +32,14 @@ To change or take off a date, tap the card.
 
 **Do them.** Tap the circle on a card to tick it off. It flies onto the Done pile, and **Undo** is there for a few seconds.
 
-**Pick a card up.** Tap the words on any card to see it large. From there you can:
-- change the words, or add, change or take off its date;
+**Open the full card.** Tap anywhere on a card in Today (except its tick), or tap any card in the piles or the calendar. The full card shows where the card is ("In Today", "On your To do pile", "Coming up…", "Done on…") and when it was written. From there you can:
+- change its words with **Edit** (or tap them);
+- add **notes** on the ruled lines: a number to call, what to ask, anything that helps. A small lines icon on a card shows it has notes, and search looks through notes too;
+- add, change or take off its date;
 - move it: *Do today*, *Back to pile*, *Done* or *Put back on the pile*;
 - throw it away (with Undo). Thrown-away cards are deleted for good after 30 days.
+
+Changes save as soon as you tap away, and a note says **Saved**.
 
 **A new day.** Today starts empty each morning. Anything left from yesterday goes back **on top** of the To do pile, with any held cards whose day has come, so they come up first when you pick today's cards.
 
@@ -95,7 +99,7 @@ It works in any modern browser, on a computer, tablet or phone. Your cards live 
 - **Voice** uses the browser's built-in speech recognition, which works in Chrome, Edge and Safari (on iPhone, Siri must be switched on). Firefox doesn't support it, so the microphone button isn't shown there. The phone keyboard's own dictation works everywhere. The browser sends what you say to its speech service (Google's in Chrome, Apple's in Safari) to turn it into text.
 - **Dates** use the browser's own date picker. "Today" is always your device's date, so a card for Thursday turns up on Thursday wherever you are.
 - **Security:** passwords are stored only as scrypt hashes, and codes and sessions only as hashes. Sign-in attempts are limited per email and per connection. Each person sees only their own cards. Pages are served with a strict content security policy.
-- **Design:** warm paper index cards, each with a thin coral line near the top, on a warm white background. The logo is a forest-green tick box with **doable** in lowercase.
+- **Design:** warm paper index cards on a warm white background. While you're choosing (the pile and the sort), cards have an index card's thin coral header line; in Today and Done they're plain. The logo is a forest-green tick box with **doable** in lowercase.
   - **Type:** Lexend throughout, at the sizes in the type table. The wordmark keeps the logo's own lettering (DM Sans Bold).
   - **Colour:** forest green is kept for the main button on each screen, ticked boxes, the selected day and the pile counts.
   - All colours and type sizes are tokens at the top of `public/styles.css`.

@@ -1,4 +1,4 @@
-// Cards: one task per card, in three piles (To do, Today, Done). Zero-dependency Node server (Node 22.5+).
+// Cards: one task per card, in three piles (To do, Today, Done). Zero-dependency Node server (Node 22.13+).
 // Run: node server.js   then open http://localhost:3000
 'use strict';
 process.removeAllListeners('warning');                       // node:sqlite prints an ExperimentalWarning on load

@@ -57,7 +57,7 @@ Until then, nothing is emailed. Each code is printed in the server's log instead
 
 ## Run it on your computer
 
-Needs **Node.js 22.5 or newer**. There's nothing else to install.
+Needs **Node.js 22.13 or newer**. There's nothing else to install.
 
 ```
 node server.js

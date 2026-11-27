@@ -1,5 +1,6 @@
 // Cards: one task per card. Write cards onto the To do pile; each day, go through the pile and pick what you'll do today;
-// tick them off onto the Done pile, which remembers what you did and when.
+// tick them off onto the Done pile, which remembers what you did and when. A card can have a date: it waits until then and
+// puts itself in Today on the day. The calendar shows what was done (and what's coming) day by day, and search finds any card.
 'use strict';
 
 const app = document.getElementById('app');
@@ -8,10 +9,10 @@ const NAMES = { todo: 'To do', today: 'Today', done: 'Done' };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // talking a card in, where the browser can
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-const cards = new Map();                     // every card we know about, by id: all of To do and Today, and the Done cards loaded so far
-const state = { email: null, doneCount: 0, doneToday: 0, doneMore: true, returned: null, loadedOn: null };
+const cards = new Map();                     // every card we know about, by id: all those not done yet, and the done ones loaded so far
+const state = { email: null, doneCount: 0, doneToday: 0, returned: null, loadedOn: null };
 let home = null;                             // the parts of the main screen that change
-let sheet = null;                            // the pile that's open, if any
+let sheet = null;                            // the pile or calendar that's open, if any
 
 // ------------------------------------------------------------------ helpers
 function h(tag, props, ...kids) {
@@ -31,6 +32,10 @@ const ICON = {
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
 };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -39,20 +44,31 @@ const tidyText = t => t.replace(/\s+/g, ' ').trim();
 const pad = n => String(n).padStart(2, '0');
 const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
-function dayName(key) {
-  const y = new Date(); y.setDate(y.getDate() - 1);
-  if (key === dateKey()) return 'Today';
-  if (key === dateKey(y)) return 'Yesterday';
-  const [Y, M, D] = key.split('-').map(Number);
-  return new Date(Y, M - 1, D).toLocaleDateString(undefined,
-    { weekday: 'long', day: 'numeric', month: 'long', year: Y === new Date().getFullYear() ? undefined : 'numeric' });
-}
-const onDay = (iso, lead) => { const n = dayName(dateKey(new Date(iso))); return `${lead} ${/^(To|Yes)/.test(n) ? n.toLowerCase() : n}`; };
+const addDays = (n, d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fromKey = key => { const [Y, M, D] = key.split('-').map(Number); return new Date(Y, M - 1, D); };
+const near = key => ({ [dateKey(addDays(-1))]: 'Yesterday', [dateKey()]: 'Today', [dateKey(addDays(1))]: 'Tomorrow' })[key];
+const thisYear = key => key.slice(0, 4) === String(new Date().getFullYear());
+// 'Today', 'Tomorrow', or 'Thursday 4 December'
+const dayName = key => near(key) || fromKey(key).toLocaleDateString(undefined,
+  { weekday: 'long', day: 'numeric', month: 'long', year: thisYear(key) ? undefined : 'numeric' });
+// mid-sentence: 'tomorrow', or 'Thursday 4 December'; with on: 'tomorrow', or 'on Thursday 4 December'
+const dayWord = key => near(key) ? near(key).toLowerCase() : dayName(key);
+const onThe = key => near(key) ? dayWord(key) : `on ${dayName(key)}`;
+// on a card: 'Tomorrow', or 'Thu 4 Dec'
+const shortDay = key => near(key) || fromKey(key).toLocaleDateString(undefined,
+  { weekday: 'short', day: 'numeric', month: 'short', year: thisYear(key) ? undefined : 'numeric' });
+const onDay = (iso, lead) => `${lead} ${onThe(dateKey(new Date(iso)))}`;
 const timeOf = iso => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 function pile(name) {
   const list = [...cards.values()].filter(c => c.pile === name);
-  return name === 'done' ? list.sort((a, b) => b.done_at.localeCompare(a.done_at)) : list.sort((a, b) => a.pos - b.pos);
+  if (name === 'done') return list.sort((a, b) => b.done_at.localeCompare(a.done_at));
+  if (name === 'later') return list.sort((a, b) => a.due_on.localeCompare(b.due_on) || a.pos - b.pos);
+  return list.sort((a, b) => a.pos - b.pos);
+}
+// cards fetched for the calendar or a search join the ones we know, unless a change to one is still on its way to the server
+function merge(list) {
+  for (const c of list) { const known = cards.get(c.id); if (!known?.pending) cards.set(c.id, Object.assign(known || {}, c)); }
 }
 function edge(name, dir) {       // a position above the top (dir -1) or below the bottom (dir 1) of a pile
   const ps = pile(name).map(c => c.pos);
@@ -85,31 +101,54 @@ async function load() {
 const reload = () => load().catch(e => { if (!e.quiet) toast(e.message); });
 const failed = e => { if (!e.quiet) toast(e.message); reload(); };
 
-// Move a card to another pile. Shown at once; the server catches up.
+// Send a change to the server. The screen has already been updated; the server's copy settles any difference.
+function save(c, body) {
+  const seq = c.seq = (c.seq || 0) + 1;
+  c.pending = (c.pending || 0) + 1;
+  api('PATCH', `/api/cards/${c.id}`, { date: dateKey(), ...body }).then(({ card }) => {
+    if (seq !== c.seq) return;                              // changed again since; that request will settle it
+    const shift = card.pos !== c.pos || card.pile !== c.pile;
+    Object.assign(c, card);
+    if (shift) paint();
+  }).catch(failed).finally(() => { c.pending--; });
+}
+
+// Move a card to another pile. A card whose date is still to come waits for it, rather than going in the pile.
 function move(c, to, opts = {}) {
-  const from = c.pile, midnight = startOfToday();
+  const from = c.pile, midnight = startOfToday(), ahead = !!c.due_on && c.due_on > dateKey();
+  if (to === 'todo' && ahead) to = 'later';
+  if (to === 'later' && !ahead) to = c.due_on ? 'today' : 'todo';
   const wasDoneToday = from === 'done' && c.done_at >= midnight;
   if (to === 'todo') Object.assign(c, { pos: opts.pos ?? edge('todo', opts.to === 'bottom' ? 1 : -1), today_on: null, done_at: null });
   if (to === 'today') Object.assign(c, { pos: opts.pos ?? edge('today', 1), today_on: dateKey(), done_at: null });
+  if (to === 'later') Object.assign(c, { today_on: null, done_at: null });
   if (to === 'done') c.done_at ||= new Date().toISOString();
   if (from !== 'done' && to === 'done') { state.doneCount++; if (c.done_at >= midnight) state.doneToday++; }
   if (from === 'done' && to !== 'done') { state.doneCount--; if (wasDoneToday) state.doneToday--; }
   c.pile = to; c.leaving = false;
-  const seq = c.seq = (c.seq || 0) + 1;
   paint();
-  api('PATCH', `/api/cards/${c.id}`, { pile: to, date: dateKey(), ...opts }).then(({ card }) => {
-    if (seq !== c.seq) return;                              // moved again since; that request will settle it
-    const shift = card.pos !== c.pos || card.pile !== c.pile;
-    Object.assign(c, card);
-    if (shift) paint();
-  }).catch(failed);
+  save(c, { pile: to, ...opts });
+}
+
+// Give a card a date (or take it off). A date still to come sets it aside until then; today's date puts it in Today.
+function setDate(c, due) {
+  const today = dateKey(), was = c.pile;
+  if ((c.due_on || null) === due) return;
+  c.due_on = due;
+  if (due && due > today) Object.assign(c, { pile: 'later', today_on: null });
+  else if (due && c.pile !== 'today') Object.assign(c, { pile: 'today', today_on: today, pos: edge('today', 1) });
+  else if (!due && c.pile === 'later') Object.assign(c, { pile: 'todo', pos: edge('todo', -1) });
+  paint();
+  save(c, { due_on: due });
+  toast(due ? (due > today ? `Saved for ${dayWord(due)}. It’ll be in Today on the day.` : 'In today’s cards')
+    : was === 'later' ? 'Date taken off. It’s back on your pile.' : 'Date taken off');
 }
 
 function rename(c, text) {
   text = tidyText(text);
   if (!text || text === c.text) return;
   c.text = text; paint();
-  api('PATCH', `/api/cards/${c.id}`, { text }).catch(failed);
+  save(c, { text });
 }
 
 function throwAway(c) {
@@ -121,14 +160,15 @@ function throwAway(c) {
 // ------------------------------------------------------------------ the main screen
 function showHome() {
   const todoDeck = deck('todo'), doneDeck = deck('done');
-  const dateLine = h('p', { class: 'date' });
+  const dateText = h('span');
+  const dateLine = h('button', { class: 'date', type: 'button', onclick: openCalendar }, dateText, h('span', { html: ICON.cal }));
   const list = h('section', { class: 'today', 'aria-label': 'Today’s cards' });
   const account = h('footer', { class: 'account' }, h('span', {}, state.email), ' · ', h('button', { class: 'link', type: 'button', onclick: signOut }, 'Sign out'));
   const write = composer();
   // the account line sits just below the fold, under the writing field: there if you scroll for it, out of the way otherwise
   app.replaceChildren(h('header', { class: 'top' }, todoDeck.el, h('div', { class: 'day' }, h('h1', {}, 'Today'), dateLine), doneDeck.el), list, write.el, account);
   app.className = 'home';
-  home = { todoDeck, doneDeck, dateLine, list, write };
+  home = { todoDeck, doneDeck, dateLine, dateText, list, write };
   paint();
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) write.field.focus();   // on a computer, just start typing
 }
@@ -136,7 +176,7 @@ function showHome() {
 function deck(name) {
   const count = h('b');
   const stack = h('span', { class: 'stack' }, h('i'), h('i'), h('i'), count);
-  const el = h('button', { class: `deck deck-${name}`, type: 'button', onclick: () => openPile(name) }, stack, h('span', {}, NAMES[name]));
+  const el = h('button', { class: `deck deck-${name}`, type: 'button', onclick: name === 'done' ? openCalendar : openPile }, stack, h('span', {}, NAMES[name]));
   return { el, stack, set(n) {
     count.textContent = n; stack.dataset.n = Math.min(n, 3);
     el.setAttribute('aria-label', `${NAMES[name]} pile, ${plural(n, 'card')}`);
@@ -148,7 +188,8 @@ function paint() {
     const todo = pile('todo'), today = pile('today').filter(c => !c.leaving);
     home.todoDeck.set(todo.length);
     home.doneDeck.set(state.doneCount);
-    home.dateLine.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    home.dateText.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    home.dateLine.setAttribute('aria-label', `${home.dateText.textContent}. Open the calendar`);
     home.list.replaceChildren(...(today.length ? today.map(todayCard) : [emptyToday(todo.length)]));
   }
   if (sheet) sheet.refresh();
@@ -157,9 +198,10 @@ function paint() {
 function todayCard(c) {
   const el = h('article', { class: 'card today-card' });
   const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) }, h('span', { html: ICON.check }));
-  el.append(tick, h('button', { class: 'card-text', type: 'button', onclick: () => openCard(c) }, c.text));
+  el.append(tick, h('button', { class: 'card-text', type: 'button', onclick: () => openCard(c) }, h('span', {}, c.text), chip(c)));
   return el;
 }
+const chip = c => c.due_on ? h('span', { class: 'chip' }, h('span', { html: ICON.cal }), shortDay(c.due_on)) : '';
 
 function emptyToday(todoCount) {
   const box = h('div', { class: 'empty' });
@@ -218,11 +260,14 @@ function composer() {
   const field = h('textarea', { rows: 1, maxlength: 500, placeholder: 'Write a card…', 'aria-label': 'Write a card', enterkeyhint: 'done', autocomplete: 'off' });
   const mic = SR && h('button', { class: 'round mic', type: 'button', 'aria-label': 'Say a card', html: ICON.mic, onclick: listen });
   const send = h('button', { class: 'round send', type: 'submit', 'aria-label': 'Add card', html: ICON.up });
-  const el = h('form', { class: `composer${SR ? '' : ' no-voice'}`, onsubmit: submit }, field, mic, send);
+  const when = datePicker(null, due => when.set(due), true);
+  const el = h('form', { class: `composer${SR ? '' : ' no-voice'}`, onsubmit: submit }, field, when.el, mic, send);
   let rec = null;
 
   function sync() {
-    el.classList.toggle('has-text', !!field.value.trim());
+    const has = !!field.value.trim();
+    el.classList.toggle('has-text', has);
+    if (!has) when.set(null);                                 // a date belongs to the card being written
     field.style.height = 'auto';
     field.style.height = `${Math.min(field.scrollHeight, 136)}px`;
   }
@@ -231,19 +276,21 @@ function composer() {
 
   async function submit(e) {
     e.preventDefault();
-    const text = tidyText(field.value);
+    const text = tidyText(field.value), due = when.value();
     if (!text) return;
     const from = field.getBoundingClientRect();
     field.value = ''; sync();                                // ready for the next one straight away
     try {
-      const { card } = await api('POST', '/api/cards', { text });
+      const { card } = await api('POST', '/api/cards', { text, due_on: due, date: dateKey() });
       cards.set(card.id, card);
+      if (card.pile === 'today') { paint(); toast('In today’s cards'); return; }
       const ghost = h('div', { class: 'card ghost-new' }, text);
       fly({ getBoundingClientRect: () => from }, home.todoDeck, ghost).then(paint);   // the count goes up as it lands
-      toast('On your To do pile', { label: 'Do today', run: () => move(card, 'today') });
+      if (card.pile === 'later') toast(`Saved for ${dayWord(card.due_on)}. It’ll be in Today on the day.`);
+      else toast('On your To do pile', { label: 'Do today', run: () => move(card, 'today') });
     } catch (err) {
       if (err.quiet) return;
-      if (!field.value) { field.value = text; sync(); }
+      if (!field.value) { field.value = text; sync(); when.set(due); }
       toast(err.message);
     }
   }
@@ -275,6 +322,26 @@ function composer() {
   return { el, field };
 }
 
+// A date button that opens the browser's own date picker. onPick gets 'YYYY-MM-DD', or null when the date is cleared.
+// compact: just the calendar icon until a date is chosen (in the writing box).
+function datePicker(value, onPick, compact) {
+  const input = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
+  const label = h('span');
+  const btn = h('button', { class: 'when', type: 'button', onclick: () => {
+    input.min = dateKey();
+    try { input.showPicker(); } catch { input.focus(); input.click(); }
+  } }, h('span', { html: ICON.cal }), label);
+  input.addEventListener('change', () => onPick(input.value || null));
+  const picker = { el: h('span', { class: `picker${compact ? ' compact' : ''}` }, btn, input), value: () => input.value || null, set(v) {
+    input.value = v || '';
+    label.textContent = v ? shortDay(v) : compact ? '' : 'Add a date';
+    btn.classList.toggle('set', !!v);
+    btn.setAttribute('aria-label', v ? `Date: ${dayName(v)}. Change it` : 'Add a date');
+  } };
+  picker.set(value);
+  return picker;
+}
+
 // ------------------------------------------------------------------ dialogs
 function modal(cls, ...content) {
   const d = h('dialog', { class: cls }, ...content);
@@ -289,50 +356,141 @@ function modal(cls, ...content) {
 }
 const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'aria-label': label, html: ICON.close, onclick: fn });
 
-// A pile, spread out on the desk
-function openPile(name) {
+// The To do pile, spread out on the desk, with the cards waiting for a date underneath
+function openPile() {
   const count = h('span', { class: 'count' });
   const body = h('div', { class: 'sheet-body' });
-  const d = modal('sheet', h('header', { class: 'sheet-head' }, h('h2', {}, NAMES[name], count), closeButton('Close', () => d.close())), body);
+  const d = modal('sheet', h('header', { class: 'sheet-head' }, h('h2', {}, NAMES.todo, count), closeButton('Close', () => d.close())), body);
   d.addEventListener('close', () => { sheet = null; });
-  sheet = { refresh: name === 'todo' ? todo : done };
-  sheet.refresh();
-  if (name === 'done') loadDone();
+  sheet = { refresh };
+  refresh();
 
-  function todo() {
-    const list = pile('todo');
+  function refresh() {
+    const list = pile('todo'), coming = pile('later');
     count.textContent = list.length || '';
     body.replaceChildren(...(list.length
-      ? [h('button', { class: 'btn primary', type: 'button', onclick: () => { d.close(); openSort(); } }, 'Pick today’s cards'),
-         h('div', { class: 'grid' }, list.map(c => h('button', { class: 'card mini', type: 'button', onclick: () => openCard(c) }, h('span', {}, c.text))))]
-      : [h('div', { class: 'empty' }, h('h2', {}, 'Your pile is empty'), h('p', {}, 'Cards you write go here, newest on top.'))]));
+      ? [h('button', { class: 'btn primary', type: 'button', onclick: () => { d.close(); openSort(); } }, 'Pick today’s cards'), spread(list)]
+      : [h('div', { class: 'empty' }, h('h2', {}, 'Your pile is empty'), h('p', {}, 'Cards you write go here, newest on top.'))]),
+    ...(coming.length ? [h('h3', { class: 'day-head' }, 'Coming up', h('span', {}, coming.length)), spread(coming)] : []));
   }
-  function done() {
-    const list = pile('done');
-    count.textContent = state.doneCount || '';
-    if (!list.length) {
-      body.replaceChildren(h('div', { class: 'empty' }, h('h2', {}, 'Nothing done yet'), h('p', {}, 'Cards you tick off land here, with the time you did them.')));
-      return;
+}
+const spread = list => h('div', { class: 'grid' }, list.map(c => h('button', { class: 'card mini', type: 'button', onclick: () => openCard(c) }, chip(c), h('span', { class: 'txt' }, c.text))));
+
+// The calendar: what was done each day (and what's set for days to come), and a search through every card.
+function openCalendar() {
+  const today = dateKey();
+  let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected = today;
+  let query = '', found = [], foundFor = null, asked = 0, timer = 0;
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'Search all your cards', 'aria-label': 'Search all your cards',
+    enterkeyhint: 'search', autocomplete: 'off', spellcheck: 'false' });
+  const close = closeButton('Close', () => d.close());
+  close.setAttribute('autofocus', '');                     // not the search box: on a phone that would open the keyboard
+  const body = h('div', { class: 'sheet-body' });
+  const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Clear the search', html: ICON.close,
+    onclick: () => { search.value = ''; search.dispatchEvent(new Event('input')); search.focus(); } });
+  const wrap = h('div', { class: 'search-wrap' }, h('span', { class: 'glass', html: ICON.search }), search, clear);
+  const d = modal('sheet calendar', h('header', { class: 'sheet-head' }, wrap, close), body);
+  d.addEventListener('close', () => { sheet = null; clearTimeout(timer); });
+  sheet = { refresh: render };
+  search.addEventListener('input', () => {
+    clearTimeout(timer);
+    query = search.value.trim();
+    wrap.classList.toggle('has-query', !!search.value);
+    if (query) timer = setTimeout(find, 250);
+    render();
+  });
+  render();
+  fetchMonth();
+
+  // the weeks shown: Monday on or before the 1st, to Sunday on or after the last day
+  function range() {
+    const start = addDays(-((month.getDay() + 6) % 7), month);
+    const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+    return { start, end: addDays(6 - (last.getDay() + 6) % 7, last) };
+  }
+  async function fetchMonth() {
+    const { start, end } = range(), shown = month.getTime(), enc = encodeURIComponent;
+    try {
+      const data = await api('GET', `/api/calendar?from=${enc(start.toISOString())}&to=${enc(addDays(1, end).toISOString())}&start=${dateKey(start)}&end=${dateKey(end)}`);
+      merge(data.cards);
+      if (sheet && shown === month.getTime()) render();
+    } catch (e) { if (!e.quiet) toast(e.message); }
+  }
+  async function find() {
+    const ask = ++asked, q = query;
+    try {
+      const data = await api('GET', `/api/search?q=${encodeURIComponent(q)}`);
+      if (ask !== asked) return;                            // a newer search has gone out
+      merge(data.cards);
+      found = data.cards.map(c => c.id); foundFor = q;
+      if (sheet) render();
+    } catch (e) { if (!e.quiet) toast(e.message); }
+  }
+  function showMonth(m) { month = m; render(); fetchMonth(); }
+
+  function render() { body.replaceChildren(...(query ? results() : calendar())); }
+
+  function calendar() {
+    const days = new Map();                                  // date → its cards: done that day, or not done yet and dated that day
+    for (const c of cards.values()) {
+      const k = c.pile === 'done' ? dateKey(new Date(c.done_at)) : c.pile !== 'bin' && c.due_on;
+      if (k) { if (!days.has(k)) days.set(k, []); days.get(k).push(c); }
     }
-    const days = new Map();
-    for (const c of list) { const k = dateKey(new Date(c.done_at)); if (!days.has(k)) days.set(k, []); days.get(k).push(c); }
-    body.replaceChildren(...[...days].flatMap(([k, cs]) => [
-      h('h3', { class: 'day-head' }, dayName(k), h('span', {}, cs.length)),
-      h('div', { class: 'done-list' }, cs.map(c => h('button', { class: 'card done-card', type: 'button', onclick: () => openCard(c) },
-        h('span', { class: 'check', html: ICON.check }), h('span', { class: 't' }, c.text), h('time', { datetime: c.done_at }, timeOf(c.done_at))))),
-    ]), state.doneMore && list.length < state.doneCount ? h('button', { class: 'btn secondary more', type: 'button', onclick: e => loadDone(e.currentTarget) }, 'Show earlier') : '');
+    const { start, end } = range(), cells = [];
+    for (let day = start; day <= end; day = addDays(1, day)) {
+      const k = dateKey(day), list = days.get(k) || [], done = list.filter(c => c.pile === 'done').length, open = list.length - done;
+      cells.push(h('button', { class: `cell${day.getMonth() !== month.getMonth() ? ' out' : ''}${k === today ? ' now' : ''}${k === selected ? ' sel' : ''}`,
+        type: 'button', 'aria-pressed': String(k === selected), onclick: () => pick(k, day),
+        'aria-label': [dayName(k), done && `${done} done`, open && `${open} not done yet`].filter(Boolean).join(', ') },
+      h('span', { class: 'n' }, day.getDate()), h('span', { class: 'dots' }, done ? h('i', { class: 'got' }) : '', open ? h('i', { class: 'due' }) : '')));
+    }
+    const step = n => showMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+    return [
+      h('div', { class: 'cal-nav' },
+        h('button', { class: 'x', type: 'button', 'aria-label': 'Previous month', html: ICON.prev, onclick: () => step(-1) }),
+        h('h2', { 'aria-live': 'polite' }, month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })),
+        h('button', { class: 'x', type: 'button', 'aria-label': 'Next month', html: ICON.next, onclick: () => step(1) })),
+      h('div', { class: 'cal-grid cal-head', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5, 6].map(i => h('span', {}, addDays(i, new Date(2024, 0, 1)).toLocaleDateString(undefined, { weekday: 'narrow' })))),
+      h('div', { class: 'cal-grid' }, cells),
+      ...dayList(selected, days.get(selected) || []),
+    ];
+  }
+  function pick(k, day) {
+    selected = k;
+    if (day.getMonth() !== month.getMonth()) showMonth(new Date(day.getFullYear(), day.getMonth(), 1)); else render();
+  }
+
+  function dayList(k, list) {
+    if (!k) return [h('p', { class: 'note' }, 'Tap a day to see its cards.')];
+    const done = list.filter(c => c.pile === 'done').sort((a, b) => a.done_at.localeCompare(b.done_at));
+    const open = list.filter(c => c.pile !== 'done').sort((a, b) => a.pos - b.pos);
+    const summary = [done.length && `${done.length} done`, open.length && `${open.length} ${k > today ? 'coming up' : 'not done yet'}`].filter(Boolean).join(' · ');
+    return [h('h3', { class: 'day-head' }, dayName(k), h('span', {}, summary)),
+      list.length ? h('div', { class: 'rows' }, [...done, ...open].map(c => row(c, false)))
+        : h('p', { class: 'note' }, k < today ? 'Nothing done this day.' : k === today ? 'Nothing done yet today.' : 'Nothing set for this day.')];
+  }
+
+  function results() {
+    if (foundFor !== query) return [h('p', { class: 'note' }, 'Looking…')];
+    const list = found.map(id => cards.get(id)).filter(c => c && c.pile !== 'bin');
+    if (!list.length) return [h('p', { class: 'note' }, `No cards with “${query}”.`)];
+    const done = list.filter(c => c.pile === 'done').length;
+    return [h('h3', { class: 'day-head' }, plural(list.length, 'card'), h('span', {}, [done && `${done} done`, list.length - done && `${list.length - done} not done yet`].filter(Boolean).join(' · '))),
+      h('div', { class: 'rows' }, list.map(c => row(c, true)))];
   }
 }
 
-async function loadDone(button) {
-  const oldest = button && pile('done').at(-1);
-  if (button) button.disabled = true;
-  try {
-    const data = await api('GET', `/api/done${oldest ? `?before=${encodeURIComponent(oldest.done_at)}` : ''}`);
-    for (const c of data.cards) { const known = cards.get(c.id); if (!known || known.pile === 'done') cards.set(c.id, Object.assign(known || {}, c)); }
-    if (button || !data.more) state.doneMore = data.more;
-    paint();
-  } catch (e) { if (!e.quiet) toast(e.message); if (button) button.disabled = false; }
+// One line per card, saying plainly whether it's done (and when) or not
+function row(c, withDay) {
+  const done = c.pile === 'done';
+  return h('button', { class: `card row${done ? ' is-done' : ''}`, type: 'button', onclick: () => openCard(c) },
+    h('span', { class: 'mark', html: done ? ICON.check : '' }),
+    h('span', { class: 'what' }, h('span', { class: 't' }, c.text), h('span', { class: 'sub' }, status(c, withDay))));
+}
+function status(c, withDay) {
+  if (c.pile === 'done') return withDay ? `${onDay(c.done_at, 'Done')} at ${timeOf(c.done_at)}` : `Done at ${timeOf(c.done_at)}`;
+  if (c.pile === 'later') return withDay ? `Coming up ${onThe(c.due_on)}` : 'Coming up';
+  return `Not done yet · ${c.pile === 'today' ? 'in Today' : 'on your pile'}`;
 }
 
 // One card, picked up: change its words, or move it
@@ -346,11 +504,15 @@ function openCard(c) {
   const act = (label, cls, fn, first) => h('button', { class: `btn ${cls}`, type: 'button', autofocus: first, onclick: () => { d.close(); fn(); } }, label);
   const actions = {
     todo: [act('Do today', 'primary', () => move(c, 'today'), true)],
+    later: [act('Do today', 'primary', () => move(c, 'today'), true)],
     today: [act('Back to pile', 'secondary', () => move(c, 'todo')), act('Done', 'go', () => doneLater(c), true)],
     done: [act('Put back on the pile', 'secondary', () => move(c, 'todo'), true)],
   }[c.pile];
+  const dated = c.pile !== 'done' && h('div', { class: 'date-row' }, datePicker(c.due_on, due => { d.close(); setDate(c, due); }).el,
+    c.due_on && h('button', { class: 'x', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => { d.close(); setDate(c, null); } }));
   const d = modal('detail', h('div', { class: 'detail-inner' },
     h('div', { class: 'card big' }, field, h('p', { class: 'meta' }, meta)),
+    dated,
     h('div', { class: 'actions' }, actions),
     h('button', { class: 'btn quiet', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Throw away')));
   d.addEventListener('close', () => rename(c, field.value));
@@ -386,7 +548,7 @@ function openSort() {
     if (i >= queue.length) return end();
     const c = cards.get(queue[i]), left = queue.length - i - 1;
     progress.textContent = `${i + 1} of ${queue.length}`;
-    const el = h('div', { class: 'card big sort-card' }, h('p', {}, c.text),
+    const el = h('div', { class: 'card big sort-card' }, chip(c), h('p', {}, c.text),
       h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
     stage.replaceChildren(...(left > 1 ? [h('div', { class: 'card under u2' })] : []), ...(left > 0 ? [h('div', { class: 'card under u1' })] : []), el);
     current = { c, el };
@@ -451,7 +613,7 @@ function toast(message, action) {
   const host = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
   if (toastEl.parentElement !== host) host.append(toastEl);
   toastEl.replaceChildren(h('span', {}, message),
-    action && h('button', { type: 'button', onclick: () => { hideToast(); action.run(); } }, action.label));
+    action ? h('button', { type: 'button', onclick: () => { hideToast(); action.run(); } }, action.label) : '');
   if (toastEl.matches(':popover-open')) toastEl.hidePopover();       // re-show, so it sits above anything opened since
   toastEl.showPopover();
   requestAnimationFrame(() => toastEl.classList.add('show'));
@@ -466,7 +628,7 @@ function hideToast() {
 // ------------------------------------------------------------------ signing in (and up: a new email simply starts a new account)
 function showSignIn(step = 'email', email = '') {
   document.querySelectorAll('dialog').forEach(d => d.close());
-  home = null; sheet = null; cards.clear(); state.email = null; state.returned = null; state.doneMore = true;
+  home = null; sheet = null; cards.clear(); state.email = null; state.returned = null;
   const msg = h('p', { class: 'form-msg', role: 'alert' });
   const brand = h('div', { class: 'brand' }, h('span', { class: 'stack logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
     h('h1', {}, 'Cards'), h('p', {}, 'One task per card.'));

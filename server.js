@@ -20,7 +20,8 @@ const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const CODE_TTL = 15 * MIN, CODE_TRIES = 5, CODE_GAP = 30e3, CODES_PER_HOUR = 5;
 const SESSION_TTL = 365 * DAY;
 const MAX_TEXT = 500;
-const PILES = ['todo', 'today', 'done', 'bin'];             // bin = thrown away; emptied after 30 days
+// later = waiting for its date (due_on), out of the daily sort; bin = thrown away, emptied after 30 days
+const PILES = ['todo', 'today', 'later', 'done', 'bin'];
 
 // ---------------------------------------------------------------- database
 fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
@@ -32,14 +33,30 @@ CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UN
 CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
   sent_at INTEGER NOT NULL, sent_count INTEGER NOT NULL, window_start INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
--- pos orders a pile (lowest = top of the To do pile, first card of the day). today_on = the user's local date the card was
--- put in Today; a Today card from an earlier day goes back on top of the To do pile. done_at = when it was done.
-CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  text TEXT NOT NULL, pile TEXT NOT NULL DEFAULT 'todo' CHECK (pile IN ('todo','today','done','bin')), pos REAL NOT NULL DEFAULT 0,
-  today_on TEXT, done_at TEXT, binned_at TEXT, created_at TEXT NOT NULL);
+`);
+// pos orders a pile (lowest = top of the To do pile, first card of the day). today_on = the user's local date the card was
+// put in Today; a Today card from an earlier day goes back on top of the To do pile. done_at = when it was done.
+// due_on = the day the card is for, if it has one: until then it waits in 'later', and on the day it goes into Today.
+const CARDS_TABLE = `CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text TEXT NOT NULL, pile TEXT NOT NULL DEFAULT 'todo' CHECK (pile IN ('todo','today','later','done','bin')), pos REAL NOT NULL DEFAULT 0,
+  today_on TEXT, due_on TEXT, done_at TEXT, binned_at TEXT, created_at TEXT NOT NULL)`;
+// A database from the first version has no dates and no 'later' pile: rebuild its cards table, keeping every card.
+const oldCards = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='cards'").get();
+if (oldCards && !oldCards.sql.includes('due_on')) {
+  db.exec('BEGIN');
+  try {
+    db.exec(`ALTER TABLE cards RENAME TO cards_v1; DROP INDEX IF EXISTS cards_by_pile; DROP INDEX IF EXISTS cards_by_done; ${CARDS_TABLE};
+      INSERT INTO cards (id, user_id, text, pile, pos, today_on, done_at, binned_at, created_at)
+        SELECT id, user_id, text, pile, pos, today_on, done_at, binned_at, created_at FROM cards_v1;
+      DROP TABLE cards_v1;`);
+    db.exec('COMMIT');
+    console.log('Updated the database: cards can now have a date.');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+db.exec(`${CARDS_TABLE};
 CREATE INDEX IF NOT EXISTS cards_by_pile ON cards (user_id, pile, pos);
 CREATE INDEX IF NOT EXISTS cards_by_done ON cards (user_id, pile, done_at);
-`);
+CREATE INDEX IF NOT EXISTS cards_by_due ON cards (user_id, due_on);`);
 const stmts = new Map();
 const stmt = sql => stmts.get(sql) || stmts.set(sql, db.prepare(sql)).get(sql);
 const get = (sql, ...a) => stmt(sql).get(...a);
@@ -47,7 +64,7 @@ const all = (sql, ...a) => stmt(sql).all(...a);
 const run = (sql, ...a) => stmt(sql).run(...a);
 function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } }
 
-const CARD = 'SELECT id, text, pile, pos, today_on, done_at, created_at FROM cards';
+const CARD = 'SELECT id, text, pile, pos, today_on, due_on, done_at, created_at FROM cards';
 const nowIso = () => new Date().toISOString();
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 function fail(status, message) { throw Object.assign(new Error(message), { status }); }
@@ -157,56 +174,101 @@ function edge(uid, pile, end) {
   return r.p == null ? 0 : end === 'top' ? r.p - 1 : r.p + 1;
 }
 
-// A new day: cards left in Today from an earlier day go back on top of the To do pile, in the same order.
+// A new day: cards left in Today from an earlier day go back on top of the To do pile, in the same order; then cards
+// waiting for a date that has come go on top of Today (earliest date first), so nobody has to remember them.
 function rollover(uid, date) {
   return tx(() => {
     const left = all("SELECT id FROM cards WHERE user_id=? AND pile='today' AND (today_on IS NULL OR today_on < ?) ORDER BY pos", uid, date);
-    if (!left.length) return 0;
     const top = edge(uid, 'todo', 'top');
     left.forEach((c, i) => run("UPDATE cards SET pile='todo', today_on=NULL, pos=? WHERE id=?", top - left.length + 1 + i, c.id));
+    for (const c of all("SELECT id FROM cards WHERE user_id=? AND pile='later' AND due_on <= ? ORDER BY due_on DESC, pos DESC", uid, date))
+      run("UPDATE cards SET pile='today', today_on=?, pos=? WHERE id=?", date, edge(uid, 'today', 'top'), c.id);
     return left.length;
   });
 }
 
+const isIso = t => typeof t === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(t);
 function state(user, url) {
-  const date = url.searchParams.get('date'), since = url.searchParams.get('since') || '';
+  const date = url.searchParams.get('date'), since = url.searchParams.get('since');
   const returned = isDate(date) ? rollover(user.id, date) : 0;
   return {
     email: user.email,
-    cards: all(CARD + " WHERE user_id=? AND pile IN ('todo','today') ORDER BY pos", user.id),
+    cards: all(CARD + " WHERE user_id=? AND pile IN ('todo','today','later') ORDER BY pos", user.id),
     doneCount: get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done'", user.id).n,
-    doneToday: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(since) ? get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done' AND done_at >= ?", user.id, since).n : 0,
+    doneToday: isIso(since) ? get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done' AND done_at >= ?", user.id, since).n : 0,
     returned,
   };
 }
 
-function donePage(user, url) {
-  const before = url.searchParams.get('before'), n = 60;
-  const rows = before
-    ? all(CARD + " WHERE user_id=? AND pile='done' AND done_at < ? ORDER BY done_at DESC LIMIT ?", user.id, before, n + 1)
-    : all(CARD + " WHERE user_id=? AND pile='done' ORDER BY done_at DESC LIMIT ?", user.id, n + 1);
-  return { cards: rows.slice(0, n), more: rows.length > n };
+// The cards for a stretch of the calendar: those done in it (from..to, instants) and those not done yet that are dated
+// in it (start..end, the user's local dates).
+function calendar(user, url) {
+  const q = k => url.searchParams.get(k);
+  if (!isIso(q('from')) || !isIso(q('to')) || !isDate(q('start')) || !isDate(q('end'))) fail(400, 'Bad dates.');
+  return { cards: all(CARD + ` WHERE user_id=? AND ((pile='done' AND done_at >= ? AND done_at < ?)
+    OR (pile IN ('todo','today','later') AND due_on BETWEEN ? AND ?))`, user.id, q('from'), q('to'), q('start'), q('end')) };
 }
 
+// Every card (done or not) containing all the words searched for, most recent first.
+function search(user, url) {
+  const words = String(url.searchParams.get('q') || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+  if (!words.length) return { cards: [] };
+  const like = w => `%${w.replace(/[\\%_]/g, m => '\\' + m)}%`;
+  return { cards: all(CARD + " WHERE user_id=? AND pile != 'bin' AND " + words.map(() => "lower(text) LIKE ? ESCAPE '\\'").join(' AND ')
+    + ' ORDER BY COALESCE(done_at, created_at) DESC LIMIT 60', user.id, ...words.map(like)) };
+}
+
+function dueDate(d) {
+  if (d == null || d === '') return null;
+  if (!isDate(d)) fail(400, 'That date doesn’t look right.');
+  return d;
+}
+
+// A new card goes on top of the To do pile, or, with a date, into Today (if it's for today) or waits for its day.
 function addCard(user, body) {
-  const text = cleanText(body.text);
-  const r = run("INSERT INTO cards (user_id, text, pile, pos, created_at) VALUES (?,?,'todo',?,?)", user.id, text, edge(user.id, 'todo', 'top'), nowIso());
+  const text = cleanText(body.text), due = dueDate(body.due_on);
+  let pile = 'todo', pos = edge(user.id, 'todo', 'top'), todayOn = null;
+  if (due) {
+    if (!isDate(body.date)) fail(400, 'Missing today’s date.');
+    if (due > body.date) { pile = 'later'; pos = 0; }
+    else { pile = 'today'; pos = edge(user.id, 'today', 'bottom'); todayOn = body.date; }
+  }
+  const r = run('INSERT INTO cards (user_id, text, pile, pos, today_on, due_on, created_at) VALUES (?,?,?,?,?,?,?)', user.id, text, pile, pos, todayOn, due, nowIso());
   return { card: get(CARD + ' WHERE id=?', Number(r.lastInsertRowid)) };
 }
 
-// Change a card's words, or move it to another pile. body: { text } and/or { pile, to: 'top'|'bottom', pos, date }
+// Change a card's words or date, or move it to another pile.
+// body: { text }, { due_on, date } or { pile, to: 'top'|'bottom', pos, date }. date = the user's local date today.
 function updateCard(user, id, body) {
-  if (!get('SELECT id FROM cards WHERE id=? AND user_id=?', id, user.id)) fail(404, 'That card has gone.');
+  const card = get('SELECT pile, due_on FROM cards WHERE id=? AND user_id=?', id, user.id);
+  if (!card) fail(404, 'That card has gone.');
+  const today = isDate(body.date) ? body.date : null;
   return tx(() => {
     if (body.text !== undefined) run('UPDATE cards SET text=? WHERE id=?', cleanText(body.text), id);
-    if (body.pile !== undefined) {
-      const pile = body.pile, pos = Number.isFinite(body.pos) ? body.pos : null;
+    let pile = body.pile;
+    if (body.due_on !== undefined) {
+      if (card.pile === 'done' || card.pile === 'bin') fail(400, 'Only cards still to do can have a date.');
+      if (!today) fail(400, 'Missing today’s date.');
+      const due = dueDate(body.due_on);
+      run('UPDATE cards SET due_on=? WHERE id=?', due, id);
+      card.due_on = due;
+      // a date still to come sets the card aside; today's (or a past) date puts it in Today; no date returns it to the pile
+      if (due && due > today) pile = 'later';
+      else if (due) pile = card.pile === 'today' ? undefined : 'today';
+      else pile = card.pile === 'later' ? 'todo' : undefined;
+    }
+    if (pile !== undefined) {
       if (!PILES.includes(pile)) fail(400, 'Unknown pile.');
+      const pos = Number.isFinite(body.pos) ? body.pos : null;
+      // a card whose date is still to come waits for it, rather than sitting in the pile
+      if (pile === 'todo' && card.due_on && today && card.due_on > today) pile = 'later';
+      if (pile === 'later' && !(card.due_on && today && card.due_on > today)) pile = card.due_on && today ? 'today' : 'todo';
       if (pile === 'todo')
         run("UPDATE cards SET pile='todo', pos=?, today_on=NULL, done_at=NULL, binned_at=NULL WHERE id=?", pos ?? edge(user.id, 'todo', body.to === 'bottom' ? 'bottom' : 'top'), id);
+      else if (pile === 'later') run("UPDATE cards SET pile='later', today_on=NULL, done_at=NULL, binned_at=NULL WHERE id=?", id);
       else if (pile === 'today') {
-        if (!isDate(body.date)) fail(400, 'Missing today’s date.');
-        run("UPDATE cards SET pile='today', pos=?, today_on=?, done_at=NULL, binned_at=NULL WHERE id=?", pos ?? edge(user.id, 'today', 'bottom'), body.date, id);
+        if (!today) fail(400, 'Missing today’s date.');
+        run("UPDATE cards SET pile='today', pos=?, today_on=?, done_at=NULL, binned_at=NULL WHERE id=?", pos ?? edge(user.id, 'today', 'bottom'), today, id);
       }
       // a card thrown away from the Done pile keeps its done_at, so putting it back restores when it was done
       else if (pile === 'done') run("UPDATE cards SET pile='done', done_at=COALESCE(done_at, ?), binned_at=NULL WHERE id=?", nowIso(), id);
@@ -245,7 +307,8 @@ async function api(req, res, url) {
   const user = currentUser(req, res);
   if (!user) fail(401, 'Please sign in.');
   if (m === 'GET' && p === '/api/state') return state(user, url);
-  if (m === 'GET' && p === '/api/done') return donePage(user, url);
+  if (m === 'GET' && p === '/api/calendar') return calendar(user, url);
+  if (m === 'GET' && p === '/api/search') return search(user, url);
   if (m === 'POST' && p === '/api/cards') return addCard(user, body);
   const card = /^\/api\/cards\/(\d+)$/.exec(p);
   if (m === 'PATCH' && card) return updateCard(user, Number(card[1]), body);

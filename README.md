@@ -50,11 +50,16 @@ The arrows move between months.
 
 **The piles.** The To do deck (top left) shows how many cards are waiting to be picked. Cards set aside for a date don't count. The Done deck (top right) shows how many you've done.
 
-**Signing out** is at the very bottom of the main screen: scroll down past the writing box.
+**Signing out**, and setting or changing your password, are at the very bottom of the main screen: scroll down past the writing box.
 
 ## Signing up and signing in
 
-There are no passwords. You enter your email and get a 6-digit code. A new email address simply starts a new account. Codes work for 15 minutes and allow five tries. A device stays signed in for a year from its last use.
+You sign in with your **email and password**, and a device stays signed in for a year from its last use.
+
+- **New here?** Tap **Create an account** and choose a password of at least 8 characters.
+- **Forgot your password?** Tap **Forgot password?**. Doable emails a 6-digit code; enter it with a new password. Codes work for 15 minutes and allow five tries. Setting a new password this way signs out your other devices.
+- **Accounts made before passwords existed** have no password yet. While signed in, use **Set a password** at the bottom of the main screen (scroll past the writing box). On a new device, use **Forgot password?**. Nobody can give a password-less account a password from the sign-in screen without a code.
+- **Change password** is also at the bottom of the main screen.
 
 Codes are emailed through [Resend](https://resend.com) once two variables are set:
 - `RESEND_API_KEY`
@@ -70,7 +75,7 @@ Needs **Node.js 22.13 or newer**. There's nothing else to install.
 node server.js
 ```
 
-Open http://localhost:3000 in any browser, enter any email, and copy the code from the terminal. Data is stored in `data/cards.db` (SQLite). Back up that one file.
+Open http://localhost:3000 in any browser and create an account. If you need a code (for a forgotten password), it's printed in the terminal. Data is stored in `data/cards.db` (SQLite). Back up that one file.
 
 ## Putting it live (Railway)
 
@@ -89,7 +94,7 @@ It works in any modern browser, on a computer, tablet or phone. Your cards live 
 
 - **Voice** uses the browser's built-in speech recognition, which works in Chrome, Edge and Safari (on iPhone, Siri must be switched on). Firefox doesn't support it, so the microphone button isn't shown there. The phone keyboard's own dictation works everywhere. The browser sends what you say to its speech service (Google's in Chrome, Apple's in Safari) to turn it into text.
 - **Dates** use the browser's own date picker. "Today" is always your device's date, so a card for Thursday turns up on Thursday wherever you are.
-- **Security:** codes and sessions are stored only as hashes. Sign-in is rate limited per email and per connection. Each person sees only their own cards. Pages are served with a strict content security policy.
+- **Security:** passwords are stored only as scrypt hashes, and codes and sessions only as hashes. Sign-in attempts are limited per email and per connection. Each person sees only their own cards. Pages are served with a strict content security policy.
 - **Design:** warm paper index cards, each with a thin coral line near the top, on a warm white background. The logo is a forest-green tick box with **doable** in lowercase.
   - **Type:** Lexend throughout, at the sizes in the type table. The wordmark keeps the logo's own lettering (DM Sans Bold).
   - **Colour:** forest green is kept for the main button on each screen, ticked boxes, the selected day and the pile counts.

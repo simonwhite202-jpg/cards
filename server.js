@@ -29,13 +29,15 @@ const db = new DatabaseSync(DB_FILE);
 db.exec(`
 PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;
 -- sorted_on = the user's local date they last went through their pile (Doable opens on the pile until they have, each day)
-CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, sorted_on TEXT);
+-- password_hash = scrypt salt:hash; accounts made before passwords have none until one is set (signed in, or with an emailed code)
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, sorted_on TEXT, password_hash TEXT);
 -- the latest sign-in code for an email (only its hash), with what's needed to limit how often codes are sent and tried
 CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
   sent_at INTEGER NOT NULL, sent_count INTEGER NOT NULL, window_start INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
 `);
-if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='sorted_on'").get()) db.exec('ALTER TABLE users ADD COLUMN sorted_on TEXT');
+for (const col of ['sorted_on', 'password_hash'])
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name=?").get(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} TEXT`);
 // pos orders a pile (lowest = top of the To do pile, first card of the day). today_on = the user's local date the card was
 // put in Today; a Today card from an earlier day goes back on top of the To do pile. done_at = when it was done.
 // due_on = the day the card is for, if it has one: until then it waits in 'later', and on the day it goes back on top of To do.
@@ -69,7 +71,7 @@ function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); ret
 const CARD = 'SELECT id, text, pile, pos, today_on, due_on, done_at, created_at FROM cards';
 const nowIso = () => new Date().toISOString();
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-function fail(status, message) { throw Object.assign(new Error(message), { status }); }
+function fail(status, message, extra) { throw Object.assign(new Error(message), { status, extra }); }
 
 function tidy() {
   run("DELETE FROM cards WHERE pile='bin' AND binned_at < ?", new Date(Date.now() - 30 * DAY).toISOString());
@@ -78,8 +80,9 @@ function tidy() {
   for (const [k, v] of hits) if (Date.now() - v.start > HOUR) hits.delete(k);
 }
 
-// ---------------------------------------------------------------- sign in (an emailed code; a new email is a new account)
-const hits = new Map();                                       // per-IP counters, so one visitor can't send codes to everyone
+// ---------------------------------------------------------------- sign in: email and password
+// An emailed code is only for setting a password: a forgotten one, or the first one on an account made before passwords.
+const hits = new Map();                                       // per-IP and per-email counters, against guessing and spamming
 function limit(key, max) {
   const now = Date.now(); let h = hits.get(key);
   if (!h || now - h.start > HOUR) hits.set(key, h = { start: now, n: 0 });
@@ -88,14 +91,71 @@ function limit(key, max) {
 const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
 const cleanEmail = e => String(e || '').trim().toLowerCase();
 const codeHash = (email, code) => sha(`${email}:${code}`);
+const validEmail = email => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const scrypt = require('node:util').promisify(crypto.scrypt);
+async function hashPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `${salt}:${(await scrypt(pw, salt, 64)).toString('hex')}`;
+}
+async function checkPassword(pw, stored) {
+  const [salt, hex] = String(stored).split(':');
+  const a = Buffer.from(hex || '', 'hex'), b = await scrypt(pw, salt || 'x', 64);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const NO_ONE = 'f5d3a1c9e7b2:' + '0'.repeat(128);            // checked against for unknown emails, so they take as long to refuse
+function cleanPassword(pw) {
+  pw = String(pw ?? '');
+  if (pw.length < 8) fail(400, 'Use at least 8 characters for your password.');
+  if (pw.length > 200) fail(400, 'That password is too long.');
+  return pw;
+}
+function startSession(req, res, userId) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  run('INSERT INTO sessions (hash, user_id, expires_at) VALUES (?,?,?)', sha(token), userId, Date.now() + SESSION_TTL);
+  res.setHeader('Set-Cookie', cookie(req, token, SESSION_TTL));
+}
+
+async function login(req, res, body) {
+  const email = cleanEmail(body.email), pw = String(body.password ?? '');
+  limit('login:' + ipOf(req), 30);
+  limit('login:' + email, 10);
+  const user = get('SELECT id, password_hash FROM users WHERE email=?', email);
+  if (user && !user.password_hash)
+    fail(400, 'This account doesn’t have a password yet. We’ll email you a code to set one.', { code: 'no-password' });
+  if (!(await checkPassword(pw, user ? user.password_hash : NO_ONE)) || !user) fail(400, 'That email and password don’t match.');
+  startSession(req, res, user.id);
+  return { email };
+}
+
+async function signup(req, res, body) {
+  const email = cleanEmail(body.email);
+  if (!validEmail(email)) fail(400, 'That doesn’t look like an email address.');
+  const pw = cleanPassword(body.password);
+  limit('signup:' + ipOf(req), 10);
+  const user = get('SELECT password_hash FROM users WHERE email=?', email);
+  if (user) fail(400, user.password_hash ? 'There’s already an account for that email. Sign in instead.'
+    : 'That email already has an account. Use “Forgot password?” to set a password.');
+  const hash = await hashPassword(pw);
+  const id = Number(run('INSERT INTO users (email, created_at, password_hash) VALUES (?,?,?)', email, nowIso(), hash).lastInsertRowid);
+  startSession(req, res, id);
+  return { email };
+}
+
+// signed in: set or change the password
+async function setPassword(user, body) {
+  const hash = await hashPassword(cleanPassword(body.password));
+  run('UPDATE users SET password_hash=? WHERE id=?', hash, user.id);
+  return { ok: true };
+}
 
 async function sendCode(email, code) {
   const subject = `${code} is your ${APP_NAME} code`;
-  const text = `Your ${APP_NAME} code is ${code}\n\nIt works for 15 minutes. If you didn't ask for it, you can ignore this email.`;
+  const text = `Your ${APP_NAME} code is ${code}\n\nUse it to set your password. It works for 15 minutes. If you didn't ask for it, you can ignore this email.`;
   const html = `<p style="font:700 24px/1 system-ui,sans-serif;color:#0B3829;margin:0 0 20px">doable</p>
 <p style="font:16px/1.5 system-ui,sans-serif;color:#17251F;margin:0">Your ${APP_NAME} code is</p>
 <p style="font:600 32px/1.2 system-ui,sans-serif;letter-spacing:6px;color:#17251F;margin:8px 0 20px">${code}</p>
-<p style="font:14px/1.5 system-ui,sans-serif;color:#53645B;margin:0">It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p>`;
+<p style="font:14px/1.5 system-ui,sans-serif;color:#53645B;margin:0">Use it to set your password. It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p>`;
   if (!EMAIL_ON) { console.log(`[email not set up] ${APP_NAME} code for ${email}: ${code}`); return true; }
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST',
@@ -108,7 +168,7 @@ async function sendCode(email, code) {
 
 async function loginStart(req, res, body) {
   const email = cleanEmail(body.email);
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'That doesn’t look like an email address.');
+  if (!validEmail(email)) fail(400, 'That doesn’t look like an email address.');
   limit('start:' + ipOf(req), 20);
   const now = Date.now(), row = get('SELECT * FROM codes WHERE email=?', email);
   if (row && now - row.sent_at < CODE_GAP) fail(429, 'We’ve just sent you a code. Give it a moment to arrive.');
@@ -127,8 +187,10 @@ async function loginStart(req, res, body) {
   return { ok: true };
 }
 
-function loginVerify(req, res, body) {
+// A code from the email, with a new password: sets the password (making the account if there isn't one) and signs in.
+async function loginVerify(req, res, body) {
   const email = cleanEmail(body.email), code = String(body.code || '').replace(/\D/g, '');
+  const pw = cleanPassword(body.password);
   limit('verify:' + ipOf(req), 30);
   const row = get('SELECT * FROM codes WHERE email=?', email);
   if (!row || !row.hash || row.expires_at < Date.now()) fail(400, 'That code has expired. Ask for a new one.');
@@ -139,11 +201,12 @@ function loginVerify(req, res, body) {
     fail(400, 'That code isn’t right. Check the email and try again.');
   }
   run("UPDATE codes SET hash='', expires_at=0 WHERE email=?", email);
+  const hash = await hashPassword(pw);
   let user = get('SELECT id FROM users WHERE email=?', email);
   if (!user) user = { id: Number(run('INSERT INTO users (email, created_at) VALUES (?,?)', email, nowIso()).lastInsertRowid) };
-  const token = crypto.randomBytes(32).toString('base64url');
-  run('INSERT INTO sessions (hash, user_id, expires_at) VALUES (?,?,?)', sha(token), user.id, Date.now() + SESSION_TTL);
-  res.setHeader('Set-Cookie', cookie(req, token, SESSION_TTL));
+  run('UPDATE users SET password_hash=? WHERE id=?', hash, user.id);
+  run('DELETE FROM sessions WHERE user_id=?', user.id);         // a new password signs out every other device
+  startSession(req, res, user.id);
   return { email };
 }
 
@@ -200,7 +263,7 @@ function state(user, url) {
     doneCount: get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done'", user.id).n,
     doneToday: isIso(since) ? get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done' AND done_at >= ?", user.id, since).n : 0,
     returned,
-    sortedOn: get('SELECT sorted_on FROM users WHERE id=?', user.id).sorted_on,
+    ...(row => ({ sortedOn: row.sorted_on, hasPassword: !!row.password_hash }))(get('SELECT sorted_on, password_hash FROM users WHERE id=?', user.id)),
   };
 }
 
@@ -307,6 +370,8 @@ async function api(req, res, url) {
   // Changes must be JSON: a plain cross-site form can't send that, which (with SameSite cookies) keeps out forged requests.
   if (m !== 'GET' && !/^application\/json\b/.test(req.headers['content-type'] || '')) fail(415, 'Expected JSON.');
   const body = m === 'GET' ? {} : await readJson(req);
+  if (m === 'POST' && p === '/api/login') return login(req, res, body);
+  if (m === 'POST' && p === '/api/signup') return signup(req, res, body);
   if (m === 'POST' && p === '/api/login/start') return loginStart(req, res, body);
   if (m === 'POST' && p === '/api/login/verify') return loginVerify(req, res, body);
   if (m === 'POST' && p === '/api/logout') {
@@ -317,6 +382,7 @@ async function api(req, res, url) {
   if (!user) fail(401, 'Please sign in.');
   if (m === 'GET' && p === '/api/state') return state(user, url);
   if (m === 'POST' && p === '/api/sorted') return sorted(user, body);
+  if (m === 'POST' && p === '/api/password') return setPassword(user, body);
   if (m === 'GET' && p === '/api/calendar') return calendar(user, url);
   if (m === 'GET' && p === '/api/search') return search(user, url);
   if (m === 'POST' && p === '/api/cards') return addCard(user, body);
@@ -357,7 +423,7 @@ const server = http.createServer(async (req, res) => {
   }
   try { json(res, 200, await api(req, res, url)); }
   catch (e) {
-    if (e.status) return json(res, e.status, { error: e.message });
+    if (e.status) return json(res, e.status, { error: e.message, ...e.extra });
     console.error(e); json(res, 500, { error: 'Something went wrong. Please try again.' });
   }
 });

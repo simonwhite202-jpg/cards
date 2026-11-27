@@ -11,7 +11,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // talk
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const cards = new Map();                     // every card we know about, by id: all those not done yet, and the done ones loaded so far
-const state = { email: null, doneCount: 0, doneToday: 0, returned: null, loadedOn: null, sortedOn: null };
+const state = { email: null, doneCount: 0, doneToday: 0, returned: null, loadedOn: null, sortedOn: null, hasPassword: true };
 let view = null;                             // the screen showing: 'opening' (the pile), 'home' (Today) or 'signin'
 let home = null;                             // the parts of the main screen that change
 let sheet = null;                            // the pile or calendar that's open, if any
@@ -90,7 +90,7 @@ async function api(method, url, body) {
   try { r = await fetch(url, opts); } catch { throw new Error('Can’t reach Doable just now. Check your connection.'); }
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && !url.startsWith('/api/login')) { showSignIn(); throw Object.assign(new Error('Signed out'), { quiet: true }); }
-  if (!r.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { code: data.code });
   return data;
 }
 
@@ -104,6 +104,8 @@ async function load() {
   state.loadedOn = dateKey();
   if (data.returned) state.returned = { on: dateKey(), n: data.returned };
   state.sortedOn = data.sortedOn;
+  state.hasPassword = data.hasPassword;
+  if (home) home.passwordLink.textContent = state.hasPassword ? 'Change password' : 'Set a password';
   route();
 }
 
@@ -185,14 +187,15 @@ function showHome() {
   const dateLine = h('button', { class: 'date', type: 'button', onclick: openCalendar }, dateText);
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
   const pick = h('button', { class: 'btn primary pick', type: 'button', onclick: openSort }, 'Pick today’s cards');
-  const account = h('footer', { class: 'account' }, h('span', {}, state.email), ' · ', h('button', { class: 'link', type: 'button', onclick: signOut }, 'Sign out'));
+  const passwordLink = h('button', { class: 'link', type: 'button', onclick: openPassword }, state.hasPassword ? 'Change password' : 'Set a password');
+  const account = h('footer', { class: 'account' }, h('span', {}, state.email), ' · ', passwordLink, ' · ', h('button', { class: 'link', type: 'button', onclick: signOut }, 'Sign out'));
   const write = composer();
   // the account line sits just below the fold, under the writing field: there if you scroll for it, out of the way otherwise
   app.replaceChildren(h('header', { class: 'top' }, logo('div'), dateLine, h('nav', { class: 'decks', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el)),
     h('h1', { class: 'today-title', id: 'today-title' }, 'Today'), list, pick, write.el, account);
   app.className = 'home';
   view = 'home';
-  home = { todoDeck, doneDeck, dateLine, dateText, list, pick, write };
+  home = { todoDeck, doneDeck, dateLine, dateText, list, pick, write, passwordLink };
   paint();
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) write.field.focus();   // on a computer, just start typing
 }
@@ -681,47 +684,92 @@ function hideToast() {
   toastTimer = setTimeout(() => { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); }, 220);
 }
 
-// ------------------------------------------------------------------ signing in (and up: a new email simply starts a new account)
-function showSignIn(step = 'email', email = '') {
+// ------------------------------------------------------------------ signing in: email and password
+// steps: 'signin', 'create' (a new account), 'forgot' (email a code) and 'reset' (the code, and a new password)
+function showSignIn(step = 'signin', email = '', note = '') {
   document.querySelectorAll('dialog').forEach(d => d.close());
   view = 'signin'; home = null; sheet = null; cards.clear(); state.email = null; state.returned = null; state.sortedOn = null;
-  const msg = h('p', { class: 'form-msg', role: 'alert' });
+  const msg = h('p', { class: 'form-msg', role: 'alert' }, note);
   const brand = h('div', { class: 'brand' }, logo('h1'), h('p', {}, 'One task per card.'));
-  let form, input;
-  if (step === 'email') {
-    input = h('input', { class: 'field', type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'off', spellcheck: 'false',
-      required: true, placeholder: 'Your email address', 'aria-label': 'Your email address' });
-    input.value = email;
-    const btn = h('button', { class: 'btn primary', type: 'submit' }, 'Send me a code');
-    form = h('form', { class: 'signin-form', onsubmit: async e => {
-      e.preventDefault(); msg.textContent = ''; btn.disabled = true;
-      try { await api('POST', '/api/login/start', { email: input.value }); showSignIn('code', input.value.trim().toLowerCase()); }
-      catch (err) { msg.textContent = err.message; btn.disabled = false; }
-    } }, input, btn, h('p', { class: 'hint' }, 'No password. We’ll email you a code, whether you’re new or coming back.'), msg);
+  const emailField = h('input', { class: 'field', type: 'email', name: 'email', autocomplete: 'username', inputmode: 'email', autocapitalize: 'off',
+    spellcheck: 'false', required: true, placeholder: 'Email address', 'aria-label': 'Email address' });
+  emailField.value = email;
+  const password = (fresh, label) => h('input', { class: 'field', type: 'password', name: fresh ? 'new-password' : 'password',
+    autocomplete: fresh ? 'new-password' : 'current-password', required: true, minlength: fresh ? 8 : null, placeholder: label, 'aria-label': label });
+  const go = (label, to) => h('button', { class: 'link', type: 'button', onclick: () => showSignIn(to, emailField.value.trim()) }, label);
+  // a form whose button is disabled while it works, and which shows what went wrong
+  const form = (button, run, ...fields) => h('form', { class: 'signin-form', onsubmit: async e => {
+    e.preventDefault(); msg.textContent = ''; button.disabled = true;
+    try { await run(); }
+    catch (err) {
+      if (err.quiet) return;
+      if (err.code === 'no-password') return showSignIn('forgot', emailField.value.trim(), err.message);
+      msg.textContent = err.message; button.disabled = false;
+    }
+  } }, ...fields, button, msg);
+  let body, first;
+
+  if (step === 'signin') {
+    const pw = password(false, 'Password');
+    const button = h('button', { class: 'btn primary', type: 'submit' }, 'Sign in');
+    body = [form(button, async () => { await api('POST', '/api/login', { email: emailField.value, password: pw.value }); await load(); }, emailField, pw),
+      h('div', { class: 'form-links' }, go('Forgot password?', 'forgot'), go('New here? Create an account', 'create'))];
+    first = email ? pw : emailField;
+  } else if (step === 'create') {
+    const pw = password(true, 'Password (at least 8 characters)');
+    const button = h('button', { class: 'btn primary', type: 'submit' }, 'Create account');
+    body = [form(button, async () => { await api('POST', '/api/signup', { email: emailField.value, password: pw.value }); await load(); }, emailField, pw),
+      h('div', { class: 'form-links' }, go('Already have an account? Sign in', 'signin'))];
+    first = email ? pw : emailField;
+  } else if (step === 'forgot') {
+    const button = h('button', { class: 'btn primary', type: 'submit' }, 'Email me a code');
+    body = [h('p', { class: 'hint' }, 'We’ll email you a code, so you can set a new password.'),
+      form(button, async () => { await api('POST', '/api/login/start', { email: emailField.value }); showSignIn('reset', emailField.value.trim().toLowerCase()); }, emailField),
+      h('div', { class: 'form-links' }, go('Back to sign in', 'signin'))];
+    first = emailField;
   } else {
-    input = h('input', { class: 'field code', name: 'code', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 6, required: true,
+    const code = h('input', { class: 'field code', name: 'code', autocomplete: 'one-time-code', inputmode: 'numeric', maxlength: 6, required: true,
       placeholder: '······', 'aria-label': 'The 6-digit code from the email' });
-    const btn = h('button', { class: 'btn primary', type: 'submit' }, 'Sign in');
+    const pw = password(true, 'New password');
+    code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, '').slice(0, 6); if (code.value.length === 6) pw.focus(); });
+    const button = h('button', { class: 'btn primary', type: 'submit' }, 'Set password and sign in');
     const again = h('button', { class: 'link', type: 'button', disabled: true, onclick: async () => {
       again.disabled = true; msg.textContent = '';
       try { await api('POST', '/api/login/start', { email }); toast('New code sent'); setTimeout(() => { again.disabled = false; }, 30e3); }
       catch (err) { msg.textContent = err.message; again.disabled = false; }
     } }, 'Send a new code');
     setTimeout(() => { again.disabled = false; }, 30e3);
-    const verify = async () => {
-      msg.textContent = ''; btn.disabled = true;
-      try { await api('POST', '/api/login/verify', { email, code: input.value }); await load(); }
-      catch (err) { msg.textContent = err.message; btn.disabled = false; input.select(); }
-    };
-    input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); if (input.value.length === 6) verify(); });
-    form = h('form', { class: 'signin-form', onsubmit: e => { e.preventDefault(); verify(); } },
-      h('p', { class: 'hint' }, 'We’ve emailed a 6-digit code to ', h('strong', {}, email), '.'),
-      input, btn, msg,
-      h('div', { class: 'form-links' }, h('button', { class: 'link', type: 'button', onclick: () => showSignIn('email', email) }, 'Use a different email'), again));
+    body = [h('p', { class: 'hint' }, 'We’ve emailed a 6-digit code to ', h('strong', {}, email), '. Enter it, then choose a new password (at least 8 characters).'),
+      form(button, async () => { await api('POST', '/api/login/verify', { email, code: code.value, password: pw.value }); await load(); }, code, pw),
+      h('div', { class: 'form-links' }, again, go('Back to sign in', 'signin'))];
+    first = code;
   }
   app.className = '';
-  app.replaceChildren(h('section', { class: 'signin' }, brand, form));
-  input.focus();
+  app.replaceChildren(h('section', { class: 'signin' }, brand, ...body));
+  first.focus();
+}
+
+// Signed in: set a password (an account made before passwords) or change it.
+function openPassword() {
+  const had = state.hasPassword;
+  const pw = h('input', { class: 'field', type: 'password', name: 'new-password', autocomplete: 'new-password', required: true, minlength: 8,
+    placeholder: 'New password', 'aria-label': 'New password, at least 8 characters' });
+  const msg = h('p', { class: 'form-msg', role: 'alert' });
+  const save = h('button', { class: 'btn primary', type: 'submit' }, 'Save password');
+  const d = modal('detail', h('form', { class: 'detail-inner password-form', onsubmit: async e => {
+    e.preventDefault(); msg.textContent = ''; save.disabled = true;
+    try {
+      await api('POST', '/api/password', { password: pw.value });
+      state.hasPassword = true;
+      if (home) home.passwordLink.textContent = 'Change password';
+      d.close(); toast('Password saved');
+    } catch (err) { if (!err.quiet) msg.textContent = err.message; save.disabled = false; }
+  } }, h('div', { class: 'card big password-card' }, h('h2', {}, had ? 'Change password' : 'Set a password'),
+      h('p', { class: 'hint' }, had ? 'Choose a new password for ' : 'Then you can sign in on any device with ', h('strong', {}, state.email),
+        had ? '. Use at least 8 characters.' : ' and this password. Use at least 8 characters.'),
+      h('input', { type: 'email', name: 'email', autocomplete: 'username', value: state.email, hidden: true, readonly: true }), pw, msg),
+    h('div', { class: 'actions' }, h('button', { class: 'btn secondary', type: 'button', onclick: () => d.close() }, 'Cancel'), save)));
+  pw.focus();
 }
 
 async function signOut() {

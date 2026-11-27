@@ -28,15 +28,17 @@ fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
 const db = new DatabaseSync(DB_FILE);
 db.exec(`
 PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;
-CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL);
+-- sorted_on = the user's local date they last went through their pile (Doable opens on the pile until they have, each day)
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, sorted_on TEXT);
 -- the latest sign-in code for an email (only its hash), with what's needed to limit how often codes are sent and tried
 CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
   sent_at INTEGER NOT NULL, sent_count INTEGER NOT NULL, window_start INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
 `);
+if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='sorted_on'").get()) db.exec('ALTER TABLE users ADD COLUMN sorted_on TEXT');
 // pos orders a pile (lowest = top of the To do pile, first card of the day). today_on = the user's local date the card was
 // put in Today; a Today card from an earlier day goes back on top of the To do pile. done_at = when it was done.
-// due_on = the day the card is for, if it has one: until then it waits in 'later', and on the day it goes into Today.
+// due_on = the day the card is for, if it has one: until then it waits in 'later', and on the day it goes back on top of To do.
 const CARDS_TABLE = `CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   text TEXT NOT NULL, pile TEXT NOT NULL DEFAULT 'todo' CHECK (pile IN ('todo','today','later','done','bin')), pos REAL NOT NULL DEFAULT 0,
   today_on TEXT, due_on TEXT, done_at TEXT, binned_at TEXT, created_at TEXT NOT NULL)`;
@@ -176,14 +178,14 @@ function edge(uid, pile, end) {
 }
 
 // A new day: cards left in Today from an earlier day go back on top of the To do pile, in the same order; then cards
-// waiting for a date that has come go on top of Today (earliest date first), so nobody has to remember them.
+// waiting for a date that has come go on top of them (earliest date first), to be considered again in the day's sort.
 function rollover(uid, date) {
   return tx(() => {
     const left = all("SELECT id FROM cards WHERE user_id=? AND pile='today' AND (today_on IS NULL OR today_on < ?) ORDER BY pos", uid, date);
     const top = edge(uid, 'todo', 'top');
     left.forEach((c, i) => run("UPDATE cards SET pile='todo', today_on=NULL, pos=? WHERE id=?", top - left.length + 1 + i, c.id));
     for (const c of all("SELECT id FROM cards WHERE user_id=? AND pile='later' AND due_on <= ? ORDER BY due_on DESC, pos DESC", uid, date))
-      run("UPDATE cards SET pile='today', today_on=?, pos=? WHERE id=?", date, edge(uid, 'today', 'top'), c.id);
+      run("UPDATE cards SET pile='todo', today_on=NULL, pos=? WHERE id=?", edge(uid, 'todo', 'top'), c.id);
     return left.length;
   });
 }
@@ -198,7 +200,15 @@ function state(user, url) {
     doneCount: get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done'", user.id).n,
     doneToday: isIso(since) ? get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done' AND done_at >= ?", user.id, since).n : 0,
     returned,
+    sortedOn: get('SELECT sorted_on FROM users WHERE id=?', user.id).sorted_on,
   };
+}
+
+// The user has been through their pile today (or chosen not to): from now on today, Doable opens on Today.
+function sorted(user, body) {
+  if (!isDate(body.date)) fail(400, 'Missing today’s date.');
+  run('UPDATE users SET sorted_on=? WHERE id=?', body.date, user.id);
+  return { ok: true };
 }
 
 // The cards for a stretch of the calendar: those done in it (from..to, instants) and those not done yet that are dated
@@ -225,16 +235,15 @@ function dueDate(d) {
   return d;
 }
 
-// A new card goes on top of the To do pile, or, with a date, into Today (if it's for today) or waits for its day.
+// A new card goes on top of the To do pile or, with a date still to come, waits for it.
 function addCard(user, body) {
   const text = cleanText(body.text), due = dueDate(body.due_on);
-  let pile = 'todo', pos = edge(user.id, 'todo', 'top'), todayOn = null;
+  let pile = 'todo', pos = edge(user.id, 'todo', 'top');
   if (due) {
     if (!isDate(body.date)) fail(400, 'Missing today’s date.');
     if (due > body.date) { pile = 'later'; pos = 0; }
-    else { pile = 'today'; pos = edge(user.id, 'today', 'bottom'); todayOn = body.date; }
   }
-  const r = run('INSERT INTO cards (user_id, text, pile, pos, today_on, due_on, created_at) VALUES (?,?,?,?,?,?,?)', user.id, text, pile, pos, todayOn, due, nowIso());
+  const r = run('INSERT INTO cards (user_id, text, pile, pos, due_on, created_at) VALUES (?,?,?,?,?,?)', user.id, text, pile, pos, due, nowIso());
   return { card: get(CARD + ' WHERE id=?', Number(r.lastInsertRowid)) };
 }
 
@@ -253,9 +262,8 @@ function updateCard(user, id, body) {
       const due = dueDate(body.due_on);
       run('UPDATE cards SET due_on=? WHERE id=?', due, id);
       card.due_on = due;
-      // a date still to come sets the card aside; today's (or a past) date puts it in Today; no date returns it to the pile
+      // a date still to come sets the card aside until then; otherwise a card that was waiting goes back on the pile
       if (due && due > today) pile = 'later';
-      else if (due) pile = card.pile === 'today' ? undefined : 'today';
       else pile = card.pile === 'later' ? 'todo' : undefined;
     }
     if (pile !== undefined) {
@@ -263,7 +271,7 @@ function updateCard(user, id, body) {
       const pos = Number.isFinite(body.pos) ? body.pos : null;
       // a card whose date is still to come waits for it, rather than sitting in the pile
       if (pile === 'todo' && card.due_on && today && card.due_on > today) pile = 'later';
-      if (pile === 'later' && !(card.due_on && today && card.due_on > today)) pile = card.due_on && today ? 'today' : 'todo';
+      if (pile === 'later' && !(card.due_on && today && card.due_on > today)) pile = 'todo';
       if (pile === 'todo')
         run("UPDATE cards SET pile='todo', pos=?, today_on=NULL, done_at=NULL, binned_at=NULL WHERE id=?", pos ?? edge(user.id, 'todo', body.to === 'bottom' ? 'bottom' : 'top'), id);
       else if (pile === 'later') run("UPDATE cards SET pile='later', today_on=NULL, done_at=NULL, binned_at=NULL WHERE id=?", id);
@@ -308,6 +316,7 @@ async function api(req, res, url) {
   const user = currentUser(req, res);
   if (!user) fail(401, 'Please sign in.');
   if (m === 'GET' && p === '/api/state') return state(user, url);
+  if (m === 'POST' && p === '/api/sorted') return sorted(user, body);
   if (m === 'GET' && p === '/api/calendar') return calendar(user, url);
   if (m === 'GET' && p === '/api/search') return search(user, url);
   if (m === 'POST' && p === '/api/cards') return addCard(user, body);

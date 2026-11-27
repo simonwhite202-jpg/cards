@@ -6,20 +6,29 @@ A very simple task tool built on the ADHD prompt-card habit: **one task per card
 - **Today:** each day you go through the pile and pick the cards you can do today.
 - **Done:** ticked-off cards land here with the day and time, so you can check what you did and when.
 
-A card can also have a **date**. It waits until that day, then puts itself in Today, so you don't have to remember it.
+A card can also be held until a **date**. On that day it comes back to the To do pile by itself, so you don't have to remember it.
+
+## Each day, in three steps
+
+1. **Open Doable.** The first time each day, you see just the date, your To do pile and **Pick today's cards**.
+2. **Pick today's cards.** Cards come up one at a time:
+   - **Today** adds the card to today's list and brings up the next one.
+   - **Not today** gives two choices. **Back to To do** puts the card at the bottom of the pile, like a real card. **Pick a date** holds it until that day; then it's back in your To do pile to consider again. **Throw away** is there too.
+   - You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.
+   - The **×** ends the sort whenever you like.
+3. **Get on with Today.** At the end of the pile, or when you close the sort, you're on Today: the cards you picked, ready to tick off, with the writing box at the bottom and the To do and Done piles at the top.
+
+For the rest of the day Doable opens straight on Today. If the pile is empty, it skips step 1. You can go through the pile again any time with **Pick today's cards**.
 
 ## Using it
 
-**Write a card.** Type in the box at the bottom and press Enter. Or tap the microphone and say it: your words appear in the box, and the button next to it adds the card. Cards go on top of the To do pile. The note that pops up has **Do today** if it's for today.
+**Write a card.** Type in the writing box and press Enter or **+**. Or tap the microphone in the box and say it: your words appear in the box, and **+** adds the card. Cards go on top of the To do pile. The note that pops up has **Do today** if it's for today.
 
-**Give it a date (if it needs one).** While you're writing, a calendar button appears next to the add button. Pick a day and the card is set aside until then:
-- it isn't in the daily sort, but it's listed under **Coming up** at the bottom of the To do pile;
-- on its day it appears in Today by itself, marked with its date;
-- if it isn't done that day, it goes back on the pile like any other leftover, still showing its date.
+**Hold a card until a date.** Pick a date while sorting (**Not today → Pick a date**), from the calendar button that appears in the writing box while you write, or by tapping the card. A date always means "not until then", so the earliest is tomorrow. Until then:
+- the card isn't in the daily sort, but it's listed under **Coming up** at the bottom of the To do pile;
+- on its day it's back on top of the To do pile, marked with its date, ready for that day's sort. If several come back together, the earliest date comes first.
 
-A card dated today goes straight into Today. To add, change or take off a date later, tap the card.
-
-**Pick today's cards.** Tap **Pick today's cards** (or open the To do pile). Cards come up one at a time: **Today** or **Not today**. You can also swipe right or left, or use the → and ← keys on a computer. *Not today* puts the card at the bottom of the pile, like a real card. Stop whenever you like with ✕.
+To change or take off a date, tap the card.
 
 **Do them.** Tap the circle on a card to tick it off. It flies onto the Done pile, and **Undo** is there for a few seconds.
 
@@ -28,7 +37,7 @@ A card dated today goes straight into Today. To add, change or take off a date l
 - move it: *Do today*, *Back to pile*, *Done* or *Put back on the pile*;
 - throw it away (with Undo). Thrown-away cards are deleted for good after 30 days.
 
-**A new day.** Today starts each morning with only the cards dated for that day. Anything left from yesterday goes back **on top** of the To do pile, so it comes up first when you pick today's cards.
+**A new day.** Today starts empty each morning. Anything left from yesterday goes back **on top** of the To do pile, with any held cards whose day has come, so they come up first when you pick today's cards.
 
 **Checking what you did: the calendar.** Tap the **Done** pile, or the date at the top. A month calendar opens on today:
 - a green dot marks a day you finished things;
@@ -81,8 +90,8 @@ It works in any modern browser, on a computer, tablet or phone. Your cards live 
 - **Voice** uses the browser's built-in speech recognition, which works in Chrome, Edge and Safari (on iPhone, Siri must be switched on). Firefox doesn't support it, so the microphone button isn't shown there. The phone keyboard's own dictation works everywhere. The browser sends what you say to its speech service (Google's in Chrome, Apple's in Safari) to turn it into text.
 - **Dates** use the browser's own date picker. "Today" is always your device's date, so a card for Thursday turns up on Thursday wherever you are.
 - **Security:** codes and sessions are stored only as hashes. Sign-in is rate limited per email and per connection. Each person sees only their own cards. Pages are served with a strict content security policy.
-- **Design:** white index cards, each with a thin red line near the top, on a warm white background. The logo is a forest-green tick box with **doable** in lowercase.
-  - **Type:** DM Sans for headings and tasks, Inter for everything else.
+- **Design:** warm paper index cards, each with a thin coral line near the top, on a warm white background. The logo is a forest-green tick box with **doable** in lowercase.
+  - **Type:** Lexend throughout, at the sizes in the type table. The wordmark keeps the logo's own lettering (DM Sans Bold).
   - **Colour:** forest green is kept for the main button on each screen, ticked boxes, the selected day and the pile counts.
   - All colours and type sizes are tokens at the top of `public/styles.css`.
 

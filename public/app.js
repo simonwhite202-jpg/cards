@@ -1,6 +1,7 @@
 // Doable: one task per card. Write cards onto the To do pile; each day, go through the pile and pick what you'll do today;
-// tick them off onto the Done pile, which remembers what you did and when. A card can have a date: it waits until then and
-// puts itself in Today on the day. The calendar shows what was done (and what's coming) day by day, and search finds any card.
+// tick them off onto the Done pile, which remembers what you did and when. Each day Doable opens on the pile until you've
+// been through it. A card can be held until a date: on the day it comes back to the pile, to be considered again.
+// The calendar shows what was done (and what's coming) day by day, and search finds any card.
 'use strict';
 
 const app = document.getElementById('app');
@@ -10,7 +11,8 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // talk
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const cards = new Map();                     // every card we know about, by id: all those not done yet, and the done ones loaded so far
-const state = { email: null, doneCount: 0, doneToday: 0, returned: null, loadedOn: null };
+const state = { email: null, doneCount: 0, doneToday: 0, returned: null, loadedOn: null, sortedOn: null };
+let view = null;                             // the screen showing: 'opening' (the pile), 'home' (Today) or 'signin'
 let home = null;                             // the parts of the main screen that change
 let sheet = null;                            // the pile or calendar that's open, if any
 
@@ -101,7 +103,22 @@ async function load() {
   state.doneToday = data.doneToday;
   state.loadedOn = dateKey();
   if (data.returned) state.returned = { on: dateKey(), n: data.returned };
-  if (!home) showHome(); else paint();
+  state.sortedOn = data.sortedOn;
+  route();
+}
+
+// Each day, Doable opens on the To do pile until you've been through it (or stopped); after that, on Today.
+function route() {
+  if (state.sortedOn !== dateKey() && pile('todo').length) { if (!document.querySelector('dialog[open]')) showOpening(); }
+  else if (view !== 'home' || !home) showHome();
+  else paint();
+}
+function showToday() { if (view !== 'home' || !home) showHome(); else paint(); }
+function markSorted() {
+  const today = dateKey();
+  if (state.sortedOn === today) return;
+  state.sortedOn = today;
+  api('POST', '/api/sorted', { date: today }).catch(e => { if (!e.quiet) toast(e.message); });
 }
 const reload = () => load().catch(e => { if (!e.quiet) toast(e.message); });
 const failed = e => { if (!e.quiet) toast(e.message); reload(); };
@@ -122,7 +139,7 @@ function save(c, body) {
 function move(c, to, opts = {}) {
   const from = c.pile, midnight = startOfToday(), ahead = !!c.due_on && c.due_on > dateKey();
   if (to === 'todo' && ahead) to = 'later';
-  if (to === 'later' && !ahead) to = c.due_on ? 'today' : 'todo';
+  if (to === 'later' && !ahead) to = 'todo';
   const wasDoneToday = from === 'done' && c.done_at >= midnight;
   if (to === 'todo') Object.assign(c, { pos: opts.pos ?? edge('todo', opts.to === 'bottom' ? 1 : -1), today_on: null, done_at: null });
   if (to === 'today') Object.assign(c, { pos: opts.pos ?? edge('today', 1), today_on: dateKey(), done_at: null });
@@ -135,18 +152,17 @@ function move(c, to, opts = {}) {
   save(c, { pile: to, ...opts });
 }
 
-// Give a card a date (or take it off). A date still to come sets it aside until then; today's date puts it in Today.
+// Hold a card until a date (or take the date off). It waits until then, and on the day it's back on the To do pile.
 function setDate(c, due) {
   const today = dateKey(), was = c.pile;
   if ((c.due_on || null) === due) return;
   c.due_on = due;
   if (due && due > today) Object.assign(c, { pile: 'later', today_on: null });
-  else if (due && c.pile !== 'today') Object.assign(c, { pile: 'today', today_on: today, pos: edge('today', 1) });
-  else if (!due && c.pile === 'later') Object.assign(c, { pile: 'todo', pos: edge('todo', -1) });
+  else if (c.pile === 'later') Object.assign(c, { pile: 'todo', pos: edge('todo', -1) });
   paint();
   save(c, { due_on: due });
-  toast(due ? (due > today ? `Saved for ${dayWord(due)}. It’ll be in Today on the day.` : 'In today’s cards')
-    : was === 'later' ? 'Date taken off. It’s back on your pile.' : 'Date taken off');
+  toast(due && due > today ? `Saved for ${dayWord(due)}. It’ll be back in your To do pile that day.`
+    : was === 'later' ? 'Back on your To do pile' : 'Date taken off');
 }
 
 function rename(c, text) {
@@ -175,6 +191,7 @@ function showHome() {
   app.replaceChildren(h('header', { class: 'top' }, logo('div'), dateLine, h('nav', { class: 'decks', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el)),
     h('h1', { class: 'today-title', id: 'today-title' }, 'Today'), list, pick, write.el, account);
   app.className = 'home';
+  view = 'home';
   home = { todoDeck, doneDeck, dateLine, dateText, list, pick, write };
   paint();
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) write.field.focus();   // on a computer, just start typing
@@ -287,10 +304,9 @@ function composer() {
     try {
       const { card } = await api('POST', '/api/cards', { text, due_on: due, date: dateKey() });
       cards.set(card.id, card);
-      if (card.pile === 'today') { paint(); toast('In today’s cards'); return; }
       const ghost = h('div', { class: 'card ghost-new' }, text);
       fly({ getBoundingClientRect: () => from }, home.todoDeck, ghost).then(paint);   // the count goes up as it lands
-      if (card.pile === 'later') toast(`Saved for ${dayWord(card.due_on)}. It’ll be in Today on the day.`);
+      if (card.pile === 'later') toast(`Saved for ${dayWord(card.due_on)}. It’ll be back in your To do pile that day.`);
       else toast('On your To do pile', { label: 'Do today', run: () => move(card, 'today') });
     } catch (err) {
       if (err.quiet) return;
@@ -326,15 +342,18 @@ function composer() {
   return { el, field };
 }
 
+// Open the browser's own date picker. A date means "not until then", so the earliest is tomorrow.
+function openPicker(input) {
+  input.min = dateKey(addDays(1));
+  try { input.showPicker(); } catch { input.focus(); input.click(); }
+}
+
 // A date button that opens the browser's own date picker. onPick gets 'YYYY-MM-DD', or null when the date is cleared.
 // compact: just the calendar icon until a date is chosen (in the writing box).
 function datePicker(value, onPick, compact) {
   const input = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
   const label = h('span');
-  const btn = h('button', { class: 'when', type: 'button', onclick: () => {
-    input.min = dateKey();
-    try { input.showPicker(); } catch { input.focus(); input.click(); }
-  } }, h('span', { html: ICON.cal }), label);
+  const btn = h('button', { class: 'when', type: 'button', onclick: () => openPicker(input) }, h('span', { html: ICON.cal }), label);
   input.addEventListener('change', () => onPick(input.value || null));
   const picker = { el: h('span', { class: `picker${compact ? ' compact' : ''}` }, btn, input), value: () => input.value || null, set(v) {
     input.value = v || '';
@@ -529,28 +548,52 @@ function doneLater(c) {
   toast('Done', { label: 'Undo', run: () => move(c, 'today', { pos: was }) });
 }
 
-// Going through the pile, one card at a time: today, or not today?
+// Going through the pile, one card at a time. Today adds it to today's cards; Not today puts it back at the bottom of the pile,
+// or holds it until a date (on the day it comes back to the pile). Finishing the pile, or ×, goes to Today.
 function openSort() {
   const queue = pile('todo').map(c => c.id);
-  let i = 0, picked = 0, current = null, busy = false;
+  let i = 0, picked = 0, current = null, busy = false, finished = false;
   const progress = h('p', { class: 'progress' });
   const stage = h('div', { class: 'stage' });
-  const controls = h('div', { class: 'sort-controls' },
-    h('div', { class: 'actions' },
-      h('button', { class: 'btn secondary', type: 'button', onclick: () => decide('later') }, 'Not today'),
-      h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: () => decide('today') }, 'Today')),
-    h('button', { class: 'btn quiet', type: 'button', onclick: () => decide('bin') }, 'Throw away'));
-  const d = modal('sort', h('header', { class: 'sort-head' }, closeButton('Stop', () => d.close())),
+  const controls = h('div', { class: 'sort-controls' });
+  const d = modal('sort', h('header', { class: 'sort-head' }, closeButton('Stop, and go to Today', () => d.close())),
     h('div', { class: 'sort-title' }, h('h2', {}, 'Pick today’s cards'), progress), stage, controls);
+  d.addEventListener('close', () => {
+    markSorted();
+    showToday();
+    if (finished) toast(`That’s the whole pile. ${picked ? `${plural(picked, 'card')} for today.` : 'Nothing picked for today.'}`);
+  });
   d.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') { e.preventDefault(); decide('today'); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); decide('later'); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); notToday(); }
   });
+  choices().focus();
   show();
+
+  // the two main buttons
+  function choices() {
+    const today = h('button', { class: 'btn primary', type: 'button', onclick: () => decide('today') }, 'Today');
+    controls.replaceChildren(h('div', { class: 'actions' }, h('button', { class: 'btn secondary', type: 'button', onclick: notToday }, 'Not today'), today));
+    return today;
+  }
+  // Not today: back to the bottom of the pile, or held until a date
+  function notToday() {
+    if (busy || !current) return;
+    const when = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
+    when.addEventListener('change', () => { if (when.value) decide('date', when.value); });
+    const back = h('button', { class: 'btn secondary', type: 'button', onclick: () => decide('later') }, 'Back to To do');
+    controls.replaceChildren(
+      h('div', { class: 'actions' }, back,
+        h('span', { class: 'picker' }, h('button', { class: 'btn secondary', type: 'button', onclick: () => openPicker(when) }, h('span', { html: ICON.cal }), 'Pick a date'), when)),
+      h('div', { class: 'more' },
+        h('button', { class: 'btn quiet', type: 'button', onclick: () => choices().focus() }, 'Cancel'),
+        h('button', { class: 'btn quiet', type: 'button', onclick: () => decide('bin') }, 'Throw away')));
+    back.focus();
+  }
 
   function show() {
     while (i < queue.length && cards.get(queue[i])?.pile !== 'todo') i++;
-    if (i >= queue.length) return end();
+    if (i >= queue.length) { finished = true; current = null; d.close(); return; }
     const c = cards.get(queue[i]), left = queue.length - i - 1;
     progress.textContent = `${i + 1} of ${queue.length}`;
     const el = h('div', { class: 'card big sort-card' }, chip(c), h('p', {}, c.text),
@@ -561,22 +604,26 @@ function openSort() {
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
   }
 
-  async function decide(kind) {
+  async function decide(kind, date) {
     if (busy || !current) return;
     busy = true;
-    const { c, el } = current, dir = { today: 1, later: -1, bin: 0 }[kind];
+    const { c, el } = current, dir = { today: 1, later: -1 }[kind] || 0;
     if (!calm.matches) {
       await el.animate([{ transform: el.style.transform || 'none' },
-        dir ? { transform: `translate(${dir * 110}vw, -30px) rotate(${dir * 16}deg)` } : { transform: 'translateY(60px) scale(.85)', opacity: 0 }],
+        dir ? { transform: `translate(${dir * 110}vw, -30px) rotate(${dir * 16}deg)` }
+          : { transform: kind === 'date' ? 'translateY(-50px) scale(.85)' : 'translateY(60px) scale(.85)', opacity: 0 }],
       { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
     }
     if (kind === 'today') { move(c, 'today'); picked++; }
     else if (kind === 'later') move(c, 'todo', { to: 'bottom' });        // to the bottom of the pile, like a real card
+    else if (kind === 'date') setDate(c, date);                          // held until then
     else throwAway(c);
     i++; busy = false;
+    choices();
     show();
   }
 
+  // swipe right for Today; swipe left for Not today's choices
   function drag(el) {
     let x0 = null, dx = 0;
     el.addEventListener('pointerdown', e => { if (e.button || busy) return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
@@ -590,24 +637,28 @@ function openSort() {
     const up = () => {
       if (x0 == null) return;
       x0 = null; el.classList.remove('dragging');
-      if (Math.abs(dx) > 90) return decide(dx > 0 ? 'today' : 'later');
+      if (dx > 90) return decide('today');
       el.animate([{ transform: el.style.transform || 'none' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
       el.style.transform = '';
       el.style.setProperty('--yes', 0); el.style.setProperty('--no', 0);
+      if (dx < -90) notToday();
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   }
+}
 
-  function end() {
-    current = null;
-    progress.textContent = '';
-    stage.replaceChildren(h('div', { class: 'sort-end' }, h('h2', {}, 'That’s the whole pile'),
-      h('p', {}, picked ? `${plural(picked, 'card')} for today.` : 'Nothing picked for today. That’s fine too.')));
-    const close = h('button', { class: 'btn primary', type: 'button', onclick: () => d.close() }, picked ? 'See today' : 'Close');
-    controls.replaceChildren(close);
-    close.focus();
-  }
+// Opening Doable: just the date, the To do pile, and one thing to do.
+function showOpening() {
+  view = 'opening'; home = null; sheet = null;
+  const n = pile('todo').length;
+  const under = [3, 2, 1].filter(k => n > k).map(k => h('div', { class: `card under u${k}` }));
+  app.className = 'opening';
+  app.replaceChildren(h('section', { class: 'opening-screen' },
+    h('h1', { class: 'opening-date' }, new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })),
+    h('div', { class: 'pile', role: 'img', 'aria-label': `To do pile: ${plural(n, 'card')}` }, ...under,
+      h('div', { class: 'card pile-top' }, h('span', { class: 'pile-label' }, 'To do'), h('span', { class: 'pile-count' }, plural(n, 'card')))),
+    h('button', { class: 'btn primary pick', type: 'button', onclick: openSort }, 'Pick today’s cards')));
 }
 
 // ------------------------------------------------------------------ toast (a popover, so it shows over dialogs too)
@@ -633,7 +684,7 @@ function hideToast() {
 // ------------------------------------------------------------------ signing in (and up: a new email simply starts a new account)
 function showSignIn(step = 'email', email = '') {
   document.querySelectorAll('dialog').forEach(d => d.close());
-  home = null; sheet = null; cards.clear(); state.email = null; state.returned = null;
+  view = 'signin'; home = null; sheet = null; cards.clear(); state.email = null; state.returned = null; state.sortedOn = null;
   const msg = h('p', { class: 'form-msg', role: 'alert' });
   const brand = h('div', { class: 'brand' }, logo('h1'), h('p', {}, 'One task per card.'));
   let form, input;
@@ -687,8 +738,9 @@ async function start() {
       h('button', { class: 'btn primary', type: 'button', onclick: start }, 'Try again'))));
   }
 }
-// Coming back to the app, or a new day while it's open: fetch afresh (so yesterday's leftover cards go back on the pile).
-function refresh() { if (home && !document.hidden && !document.querySelector('dialog[open]')) reload(); }
+// Coming back to the app, or a new day while it's open: fetch afresh (yesterday's leftover cards go back on the pile,
+// and a new day opens on the pile).
+function refresh() { if ((view === 'home' || view === 'opening') && !document.hidden && !document.querySelector('dialog[open]')) reload(); }
 document.addEventListener('visibilitychange', refresh);
 setInterval(() => { if (state.loadedOn !== dateKey()) refresh(); }, 60e3);
 start();

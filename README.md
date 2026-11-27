@@ -8,53 +8,44 @@ A very simple task tool built on the ADHD prompt-card habit: **one task per card
 
 A card can also be held until a **date**. On that day it comes back to the To do pile by itself, so you don't have to remember it.
 
-## Each day, in three steps
+## The first screen: pick today's tasks
 
-1. **Open Doable.** The first time each day, you see just the date, your To do pile and **Pick today's tasks**.
-2. **Pick today's tasks.** Cards come up one at a time:
-   - **Today** adds the card to today's list and brings up the next one.
-   - **Not today** gives two choices. **Back to To do** puts the card at the bottom of the pile, like a real card. **Pick a date** holds it until that day; then it's back in your To do pile to consider again. **Throw away** is there too.
-   - You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.
-   - The **×** ends the sort whenever you like.
-3. **Get on with Today.** At the end of the pile, or when you close the sort, you're on Today: the cards you picked, ready to tick off, with the writing box at the bottom and the To do and Done piles at the top.
+The first time you open Doable each day, you see the logo, *Hello, welcome to your day*, the date and **Pick today's tasks**, with your To do pile.
 
-For the rest of the day Doable opens straight on Today. If the pile is empty, it skips step 1. You can go through the pile again any time with **Pick today's tasks**.
+- The top card of the pile is showing. **Today** adds it to today's list and brings up the next card. **Not today** puts it at the bottom of the pile.
+- **Hold a card until a date:** tap the date icon in the card's top-right corner and pick a day (tomorrow at the earliest). The card is set aside until then; that day it's back on top of your To do pile, marked with its date.
+- **Throw away** is under the buttons, with Undo.
+- You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.
+- When you reach the end of the pile, or tap **×**, you go to Today. For the rest of the day Doable opens straight on Today.
+- **If the pile is empty,** a writing box appears right there. Cards you write go on the pile, ready to pick.
 
-## Using it
+## The Today screen
 
-**Write a card.** Type in the writing box and press Enter or **+**. Or tap the microphone in the box and say it: your words appear in the box, and **+** adds the card. Cards go on top of the To do pile. The note that pops up has **Do today** if it's for today.
+- The logo and the date, then your two piles:
+  - **To do,** with how many cards are in it. Tap it to pick from it again.
+  - **Done,** with how many you've done today (0 if none yet). Tap it for the calendar.
+- **Today:** the cards you picked. Tap a card's circle to tick it off: it flies onto the Done pile, with **Undo** for a few seconds.
+- At the bottom, the writing box: type a card and press **+** (or Enter), or tap the microphone and say it. New cards go on the To do pile; the note that pops up has **Do today** if it's for today.
 
-**Hold a card until a date.** Pick a date while sorting (**Not today → Pick a date**), from the calendar button that appears in the writing box while you write, or by tapping the card. A date always means "not until then", so the earliest is tomorrow. Until then:
-- the card isn't in the daily sort, but it's listed under **Coming up** at the bottom of the To do pile;
-- on its day it's back on top of the To do pile, marked with its date, ready for that day's sort. If several come back together, the earliest date comes first.
+**A card's popup.** Tap anywhere on a card in Today (except its circle) to open it:
+- its **name** and **details** (on ruled lines: a number to call, what to ask, anything that helps) are editable, and save as soon as you tap away;
+- the **date icon** in its top-right corner adds a date, or changes it if it has one (a × beside it takes the date off);
+- underneath: **Done** or **Not today** (back to the bottom of the To do pile), and **Throw away**. Thrown-away cards are deleted for good after 30 days.
 
-To change or take off a date, tap the card.
+A small lines icon on a card shows it has details.
 
-**Do them.** Tap the circle on a card to tick it off. It flies onto the Done pile, and **Undo** is there for a few seconds.
+## The Done calendar
 
-**Open the full card.** Tap anywhere on a card in Today (except its tick), or tap any card in the piles or the calendar. The full card shows where the card is ("In Today", "On your To do pile", "Coming up…", "Done on…") and when it was written. From there you can:
-- change its words with **Edit** (or tap them);
-- add **notes** on the ruled lines: a number to call, what to ask, anything that helps. A small lines icon on a card shows it has notes, and search looks through notes too;
-- add, change or take off its date;
-- move it: *Do today*, *Back to pile*, *Done* or *Put back on the pile*;
-- throw it away (with Undo). Thrown-away cards are deleted for good after 30 days.
+Tap the **Done** pile, or the date at the top of Today.
+- **Search** at the top looks through every card, done or not, by name and details. Each result says plainly where it stands: *Done on Tuesday 3 November at 2:14 pm*, *Not done yet · on your pile*, or *Coming up on Thursday 4 December*.
+- The **calendar** opens on this month with today selected. Days when you completed tasks are marked; tap a day to see what you did, in order, with the time.
+- Tap any completed task to open it: its name and details are editable, and **Put back in pile** puts it back on your To do pile.
 
-Changes save as soon as you tap away, and a note says **Saved**.
+## A new day
 
-**A new day.** Today starts empty each morning. Anything left from yesterday goes back **on top** of the To do pile, with any held cards whose day has come, so they come up first when you pick today's cards.
+Today starts empty each morning. Anything left from yesterday goes back **on top** of the To do pile, with any held cards whose day has come, so they come up first on the first screen.
 
-**Checking what you did: the calendar.** Tap the **Done** pile, or the date at the top. A month calendar opens on today:
-- a green dot marks a day you finished things;
-- a coral ring marks a dated card that isn't done yet;
-- tap a day to see its cards, in the order you did them, each marked *Done at 2:14 pm* or *Not done yet*.
-
-The arrows move between months.
-
-**Searching.** The box at the top of the calendar searches **every** card, done or not. Each result says plainly where it stands: *Done on Tuesday 3 November at 2:14 pm*, *Not done yet · on your pile*, or *Coming up on Thursday 4 December*. That answers "did I do this?".
-
-**The piles.** The To do deck (top left) shows how many cards are waiting to be picked. Cards set aside for a date don't count. The Done deck (top right) shows how many you've done.
-
-**Signing out**, and setting or changing your password, are at the very bottom of the main screen: scroll down past the writing box.
+**Signing out**, and setting or changing your password, are at the very bottom of the Today screen: scroll down past the writing box.
 
 ## Signing up and signing in
 

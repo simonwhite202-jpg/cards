@@ -103,7 +103,6 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .tick.on span { background: var(--forest); border-color: var(--forest); color: var(--white); }
 .card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 2px 0; border: 0; background: none;
   text-align: left; overflow-wrap: anywhere; }
-.pick { width: 100%; margin: 22px 0 6px; }
 
 /* a card's date */
 .extras { display: flex; align-items: center; gap: 8px; }
@@ -121,7 +120,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .account { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px; min-height: 52px; padding-bottom: env(safe-area-inset-bottom); color: var(--muted); }
 .account .link { font: inherit; }
 
-/* writing a card: the box (with the mic, and a date button while writing), and the add button */
+/* writing a card: the box (with the mic), and the add button */
 .composer { position: sticky; z-index: 1; bottom: 0; display: flex; align-items: flex-end; gap: 10px; margin-top: auto; padding: 14px 0 max(14px, env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, rgba(247, 248, 244, 0), var(--warm-white) 26px); }
 .field-wrap { flex: 1; display: flex; align-items: flex-end; min-height: 52px; padding: 4px 4px 4px 0; border-radius: var(--r); background: var(--paper);
@@ -136,20 +135,18 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .send { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: var(--r); background: var(--forest); color: var(--white); }
 .send svg { width: 26px; height: 26px; stroke-width: 2.2; }
 .send:active { transform: scale(.96); }
-/* the date button (in the writing box, and on a picked-up card) */
+/* the date in a card's top-right corner: an icon, or the date it's held until; the browser's date picker sits behind it */
 .picker { position: relative; flex: none; }
 .picker input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
-.when { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 16px 0 13px; border: 0; border-radius: 999px;
-  background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--border); }
-.when svg { width: 17px; height: 17px; }
-.when:hover { background: var(--mint); }
-.when.set { background: var(--mint); color: var(--forest); box-shadow: none; }
-.composer .picker { display: none; }
-.composer.has-text:not(.listening) .picker { display: block; }
-.compact .when { min-width: 42px; height: 44px; min-height: 44px; padding: 0; border-radius: 10px; box-shadow: none; background: none; }
-.compact .when:hover { background: var(--mint); }
-.compact .when.set { height: 36px; min-height: 36px; margin: 4px 2px; padding: 0 12px 0 10px; border-radius: 999px; background: var(--mint); }
-.date-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 8px; margin-top: -4px; }
+.corner { display: inline-flex; align-items: center; gap: 2px; }
+.corner-date { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-radius: 999px; background: none;
+  color: var(--muted); font: 600 14px/20px var(--text); }
+.corner-date svg { width: 20px; height: 20px; }
+.corner-date:hover { background: var(--mint); color: var(--ink); }
+.corner-date.set { background: var(--mint); color: var(--forest); }
+.corner-clear { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.corner-clear svg { width: 16px; height: 16px; }
+.corner-clear:hover { background: var(--mint); color: var(--ink); }
 
 /* a card on its way to a pile */
 .ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; transform-origin: center; }
@@ -160,7 +157,7 @@ dialog { max-width: 100vw; max-height: 100dvh; padding: 0; border: 0; background
 dialog::backdrop { background: rgba(23, 37, 31, .32); }
 .detail::backdrop { background: rgba(23, 37, 31, .48); }
 
-/* a pile, spread out; and the calendar */
+/* the Done calendar */
 .sheet { width: 100%; height: 100%; margin: 0; background: var(--warm-white); }
 .sheet[open] { display: flex; flex-direction: column; animation: rise .24s ease-out; }
 @media (min-width: 720px) {
@@ -171,18 +168,6 @@ dialog::backdrop { background: rgba(23, 37, 31, .32); }
 .count { color: var(--muted); font-size: 14px; letter-spacing: 0; }
 .search-bar { padding: 6px 20px 4px; }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 20px max(36px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
-.sheet-body > .primary { width: 100%; margin: 6px 0 22px; }
-.sheet-body .empty { margin-top: 10px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 14px; }
-.mini { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; aspect-ratio: 5 / 3; padding: 22px 14px 10px; border: 0;
-  text-align: left; transition: transform .15s, box-shadow .15s; }
-.mini .txt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-.mini .chip + .txt { -webkit-line-clamp: 2; }
-.sheet-body .grid + .day-head { margin-top: 32px; }
-.mini:nth-child(3n+1) { rotate: -.5deg; }
-.mini:nth-child(3n+2) { rotate: .4deg; }
-.mini:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); }
-
 .day-head { display: flex; justify-content: space-between; align-items: baseline; margin: 28px 0 12px; color: var(--ink); }
 .day-head:first-child { margin-top: 6px; }
 .day-head span { color: var(--muted); }
@@ -209,7 +194,6 @@ dialog::backdrop { background: rgba(23, 37, 31, .32); }
 .cell .n { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--ink); font: 500 15px/20px var(--text); font-variant-numeric: tabular-nums;
   transition: background .15s; }
 button.cell:hover .n { background: var(--mint); }
-.cell.has-due .n { box-shadow: inset 0 0 0 1.5px var(--rule); }
 .cell.now .n { color: var(--forest); font-weight: 700; }
 .cell.sel .n, button.cell.sel:hover .n { background: var(--forest); color: var(--white); font-weight: 600; box-shadow: none; }
 .dots { display: flex; gap: 3px; height: 6px; }
@@ -232,6 +216,7 @@ button.cell:hover .n { background: var(--mint); }
 .big { display: flex; flex-direction: column; justify-content: center; width: 100%; aspect-ratio: 5 / 3; padding: 50px 26px 22px; box-shadow: var(--shadow-lift); }
 .big::before { top: 30px; }
 .full { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 22px 24px 18px; box-shadow: var(--shadow-lift); }
+.full-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; margin-right: -8px; }
 .full .where { color: var(--forest); font: 600 14px/20px var(--text); }
 /* notes, on a ruled card */
 .card-notes { width: 100%; min-height: 72px; margin-top: 6px; padding: 0; border: 0; border-radius: 6px; outline: none; resize: none; overflow: hidden;
@@ -246,52 +231,43 @@ button.cell:hover .n { background: var(--mint); }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
 .actions .btn { flex: 1 1 0; max-width: 240px; }
 
-/* opening: the date, the To do pile, and one button */
-#app.opening { min-height: 100dvh; }
-.opening-screen { flex: 1; display: flex; flex-direction: column; padding: max(18px, env(safe-area-inset-top)) 0 max(24px, env(safe-area-inset-bottom)); }
-.opening-head { display: flex; align-items: center; min-height: 44px; }
-.opening-date { margin-top: 18px; }
-.opening-date { font: 700 32px/36px var(--display); letter-spacing: -.01em; }
-.pile { flex: 1; display: grid; place-items: center; padding: 28px 0 48px; }
-.pile > * { grid-area: 1 / 1; width: min(100%, 440px); aspect-ratio: 5 / 3; }
-/* the cards underneath peek out, a little askew, like a real pile */
-.pile .under.u1 { transform: translate(5px, 11px) rotate(1deg) scale(.98); }
-.pile .under.u2 { transform: translate(-4px, 21px) rotate(-1.3deg) scale(.96); }
-.pile .under.u3 { transform: translate(3px, 31px) rotate(.7deg) scale(.94); }
-.pile-top { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 46px 26px 24px; box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); }
-.pile-top::before { top: 28px; }
-.pile-label { color: var(--muted); font: 600 20px/26px var(--display); }
-.pile-count { font: 700 32px/36px var(--display); letter-spacing: -.01em; }
-.opening-screen .pick { margin: 0; min-height: 56px; }
-
 /* setting a password, signed in */
 .password-card { aspect-ratio: auto; justify-content: flex-start; gap: 12px; padding: 50px 24px 24px; }
 .password-card h2 { font: 600 20px/26px var(--display); }
 .password-card .hint, .password-card .form-msg { margin: 0; }
 
-/* going through the pile */
-.sort { width: 100%; height: 100%; margin: 0; background: var(--warm-white); }
-.sort[open] { display: flex; flex-direction: column; animation: fade .2s ease-out; }
-.sort-head { display: flex; align-items: center; justify-content: space-between; width: min(100% - 40px, 520px); margin: 0 auto;
-  padding: max(18px, env(safe-area-inset-top)) 0 0; }
+/* the first screen: picking today's tasks, one card at a time */
+#app.pick-view { min-height: 100dvh; }
+.pick-screen { flex: 1; display: flex; flex-direction: column; }
+.sort-head { display: flex; align-items: center; justify-content: space-between; padding: max(18px, env(safe-area-inset-top)) 0 0; }
 .sort-head .x { margin-right: -10px; }
-.sort-title { width: min(100% - 40px, 520px); margin: 18px auto 0; }
+.sort-title { margin: 18px 0 0; }
+.hello { margin: 0 0 4px; color: var(--muted); font: 500 20px/26px var(--display); }
 .sort-date { margin: 0 0 20px; }
 .sort-title h2 { margin: 0 0 4px; }
 .progress { color: var(--muted); font-variant-numeric: tabular-nums; }
-.stage { flex: 1; display: grid; place-items: center; padding: 20px 20px 34px; overflow: hidden; }
+.stage { flex: 1; display: grid; place-items: center; min-height: 260px; padding: 20px 0 34px; }
 .stage > * { grid-area: 1 / 1; }
 .sort-card { align-items: flex-start; width: min(100%, 520px); text-align: left; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .sort-card.dragging { cursor: grabbing; }
 .sort-card p { overflow-wrap: anywhere; }
-.sort-card .chip { margin: 0 0 10px; }
+.sort-card { padding-top: 64px; }
+.sort-card::before { top: 50px; }                               /* the header line, with the date in the header above it */
+.sort-card .corner { position: absolute; top: 8px; right: 10px; }
+/* an empty pile: a space for a card, and the writing box below */
+.empty-pile { align-items: center; justify-content: center; gap: 6px; padding: 24px; border: 2px dashed var(--border); background: transparent; box-shadow: none; text-align: center; }
+.empty-pile::before { display: none; }
+.empty-pile h3 { font: 600 20px/26px var(--display); }
+.empty-pile p { max-width: 30ch; color: var(--muted); }
+.pick-screen .composer { margin-top: 0; }
 .under { width: min(100%, 520px); aspect-ratio: 5 / 3; }
 .under.u1 { transform: translate(5px, 10px) rotate(1deg) scale(.98); }
 .under.u2 { transform: translate(-4px, 19px) rotate(-1.2deg) scale(.96); }
-.stamp { position: absolute; top: 22px; padding: 2px 10px; border: 2px solid; border-radius: 8px; background: var(--paper); }
+.stamp { position: absolute; top: 60px; padding: 2px 10px; border: 2px solid; border-radius: 8px; background: var(--paper); }
 .stamp.yes { right: 18px; color: var(--forest); opacity: var(--yes, 0); rotate: 8deg; }
 .stamp.no { right: 18px; color: var(--muted); opacity: var(--no, 0); rotate: -8deg; }
-.sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 120px; padding: 0 20px max(18px, env(safe-area-inset-bottom)); }
+.sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 120px; padding: 0 0 max(18px, env(safe-area-inset-bottom)); }
+.sort-controls:empty { display: none; }
 .sort-controls .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 520px; }   /* two equal buttons */
 .sort-controls .actions .btn { max-width: none; min-height: 56px; }
 .sort-controls .actions .picker { display: flex; }

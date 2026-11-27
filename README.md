@@ -10,15 +10,15 @@ A card can also be held until a **date**. On that day it comes back to the To do
 
 ## Each day, in three steps
 
-1. **Open Doable.** The first time each day, you see just the date, your To do pile and **Pick today's cards**.
-2. **Pick today's cards.** Cards come up one at a time:
+1. **Open Doable.** The first time each day, you see just the date, your To do pile and **Pick today's tasks**.
+2. **Pick today's tasks.** Cards come up one at a time:
    - **Today** adds the card to today's list and brings up the next one.
    - **Not today** gives two choices. **Back to To do** puts the card at the bottom of the pile, like a real card. **Pick a date** holds it until that day; then it's back in your To do pile to consider again. **Throw away** is there too.
    - You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.
    - The **×** ends the sort whenever you like.
 3. **Get on with Today.** At the end of the pile, or when you close the sort, you're on Today: the cards you picked, ready to tick off, with the writing box at the bottom and the To do and Done piles at the top.
 
-For the rest of the day Doable opens straight on Today. If the pile is empty, it skips step 1. You can go through the pile again any time with **Pick today's cards**.
+For the rest of the day Doable opens straight on Today. If the pile is empty, it skips step 1. You can go through the pile again any time with **Pick today's tasks**.
 
 ## Using it
 

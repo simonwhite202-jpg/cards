@@ -39,6 +39,7 @@ const ICON = {
   prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>',
 };
 // the logo: a forest tick box, and "doable" (always lowercase)
 const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0B3829" stroke="none"/>'
@@ -66,6 +67,7 @@ const shortDay = key => near(key) || fromKey(key).toLocaleDateString(undefined,
   { weekday: 'short', day: 'numeric', month: 'short', year: thisYear(key) ? undefined : 'numeric' });
 const onDay = (iso, lead) => `${lead} ${onThe(dateKey(new Date(iso)))}`;
 const timeOf = iso => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const longDate = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });   // Friday 27 November
 
 function pile(name) {
   const list = [...cards.values()].filter(c => c.pile === name);
@@ -169,9 +171,10 @@ function setDate(c, due) {
 
 function rename(c, text) {
   text = tidyText(text);
-  if (!text || text === c.text) return;
+  if (!text || text === c.text) return false;
   c.text = text; paint();
   save(c, { text });
+  return true;
 }
 
 function throwAway(c) {
@@ -186,7 +189,7 @@ function showHome() {
   const dateText = h('span');
   const dateLine = h('button', { class: 'date', type: 'button', onclick: openCalendar }, dateText);
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
-  const pick = h('button', { class: 'btn primary pick', type: 'button', onclick: openSort }, 'Pick today’s cards');
+  const pick = h('button', { class: 'btn primary pick', type: 'button', onclick: openSort }, 'Pick today’s tasks');
   const passwordLink = h('button', { class: 'link', type: 'button', onclick: openPassword }, state.hasPassword ? 'Change password' : 'Set a password');
   const account = h('footer', { class: 'account' }, h('span', {}, state.email), ' · ', passwordLink, ' · ', h('button', { class: 'link', type: 'button', onclick: signOut }, 'Sign out'));
   const write = composer();
@@ -214,7 +217,7 @@ function paint() {
     const todo = pile('todo'), today = pile('today').filter(c => !c.leaving);
     home.todoDeck.set(todo.length);
     home.doneDeck.set(state.doneCount);
-    home.dateText.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    home.dateText.textContent = longDate();
     home.dateLine.setAttribute('aria-label', `${home.dateText.textContent}. Open the calendar`);
     home.list.replaceChildren(...(today.length ? today.map(todayCard) : [emptyToday(todo.length)]));
     home.pick.hidden = !todo.length;
@@ -395,7 +398,7 @@ function openPile() {
     const list = pile('todo'), coming = pile('later');
     count.textContent = list.length || '';
     body.replaceChildren(...(list.length
-      ? [h('button', { class: 'btn primary', type: 'button', onclick: () => { d.close(); openSort(); } }, 'Pick today’s cards'), spread(list)]
+      ? [h('button', { class: 'btn primary', type: 'button', onclick: () => { d.close(); openSort(); } }, 'Pick today’s tasks'), spread(list)]
       : [h('div', { class: 'empty' }, h('h2', {}, 'Your pile is empty'), h('p', {}, 'Cards you write go here, newest on top.'))]),
     ...(coming.length ? [h('h3', { class: 'day-head' }, 'Coming up', h('span', {}, coming.length)), spread(coming)] : []));
   }
@@ -519,13 +522,17 @@ function status(c, withDay) {
   return `Not done yet · ${c.pile === 'today' ? 'in Today' : 'on your pile'}`;
 }
 
-// One card, picked up: change its words, or move it
+// One card, picked up: change its words (Edit, or tap them), give it a date, or move it
 function openCard(c) {
-  const field = h('textarea', { class: 'card-edit', rows: 1, maxlength: 500, 'aria-label': 'Card', enterkeyhint: 'done' });
+  const field = h('textarea', { class: 'card-edit', rows: 1, maxlength: 500, 'aria-label': 'The card’s words', enterkeyhint: 'done' });
   field.value = c.text;
   const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight}px`; };
   field.addEventListener('input', grow);
   field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); field.blur(); } });
+  // saved as soon as you finish: tap away, or Enter (Done on a phone's keyboard)
+  field.addEventListener('blur', () => { if (!tidyText(field.value)) field.value = c.text; else if (rename(c, field.value)) toast('Saved'); grow(); });
+  const editing = () => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); };
+  const editButton = h('button', { class: 'when', type: 'button', onclick: editing }, h('span', { html: ICON.pen }), 'Edit');
   const meta = c.pile === 'done' ? `${onDay(c.done_at, 'Done')} at ${timeOf(c.done_at)}` : onDay(c.created_at, 'Written');
   const act = (label, cls, fn, first) => h('button', { class: `btn ${cls}`, type: 'button', autofocus: first, onclick: () => { d.close(); fn(); } }, label);
   const actions = {
@@ -534,11 +541,12 @@ function openCard(c) {
     today: [act('Back to pile', 'secondary', () => move(c, 'todo')), act('Done', 'go', () => doneLater(c), true)],
     done: [act('Put back on the pile', 'secondary', () => move(c, 'todo'), true)],
   }[c.pile];
-  const dated = c.pile !== 'done' && h('div', { class: 'date-row' }, datePicker(c.due_on, due => { d.close(); setDate(c, due); }).el,
-    c.due_on && h('button', { class: 'x', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => { d.close(); setDate(c, null); } }));
+  const tools = h('div', { class: 'date-row' }, editButton,
+    c.pile !== 'done' && datePicker(c.due_on, due => { d.close(); setDate(c, due); }).el,
+    c.pile !== 'done' && c.due_on && h('button', { class: 'x', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => { d.close(); setDate(c, null); } }));
   const d = modal('detail', h('div', { class: 'detail-inner' },
     h('div', { class: 'card big' }, field, h('p', { class: 'meta' }, meta)),
-    dated,
+    tools,
     h('div', { class: 'actions' }, actions),
     h('button', { class: 'btn quiet', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Throw away')));
   d.addEventListener('close', () => rename(c, field.value));
@@ -559,8 +567,8 @@ function openSort() {
   const progress = h('p', { class: 'progress' });
   const stage = h('div', { class: 'stage' });
   const controls = h('div', { class: 'sort-controls' });
-  const d = modal('sort', h('header', { class: 'sort-head' }, closeButton('Stop, and go to Today', () => d.close())),
-    h('div', { class: 'sort-title' }, h('h2', {}, 'Pick today’s cards'), progress), stage, controls);
+  const d = modal('sort', h('header', { class: 'sort-head' }, logo('div'), closeButton('Stop, and go to Today', () => d.close())),
+    h('div', { class: 'sort-title' }, h('p', { class: 'sort-date' }, longDate()), h('h2', {}, 'Pick today’s tasks'), progress), stage, controls);
   d.addEventListener('close', () => {
     markSorted();
     showToday();
@@ -651,17 +659,18 @@ function openSort() {
   }
 }
 
-// Opening Doable: just the date, the To do pile, and one thing to do.
+// Opening Doable: the logo, the date, the To do pile, and one thing to do.
 function showOpening() {
   view = 'opening'; home = null; sheet = null;
   const n = pile('todo').length;
   const under = [3, 2, 1].filter(k => n > k).map(k => h('div', { class: `card under u${k}` }));
   app.className = 'opening';
   app.replaceChildren(h('section', { class: 'opening-screen' },
-    h('h1', { class: 'opening-date' }, new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })),
+    h('header', { class: 'opening-head' }, logo('div')),
+    h('h1', { class: 'opening-date' }, longDate()),
     h('div', { class: 'pile', role: 'img', 'aria-label': `To do pile: ${plural(n, 'card')}` }, ...under,
       h('div', { class: 'card pile-top' }, h('span', { class: 'pile-label' }, 'To do'), h('span', { class: 'pile-count' }, plural(n, 'card')))),
-    h('button', { class: 'btn primary pick', type: 'button', onclick: openSort }, 'Pick today’s cards')));
+    h('button', { class: 'btn primary pick', type: 'button', onclick: openSort }, 'Pick today’s tasks')));
 }
 
 // ------------------------------------------------------------------ toast (a popover, so it shows over dialogs too)

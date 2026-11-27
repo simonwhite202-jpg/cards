@@ -36,7 +36,12 @@ const ICON = {
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
   prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
 };
+// the logo: a forest tick box, and "doable" (always lowercase)
+const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0B3829" stroke="none"/>'
+  + '<path d="M15 34l12 12.5L49.5 22" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const logo = tag => h(tag, { class: 'logo' }, h('span', { class: 'logo-mark', html: MARK }), h('span', { class: 'wordmark' }, 'doable'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const tidyText = t => t.replace(/\s+/g, ' ').trim();
@@ -161,24 +166,25 @@ function throwAway(c) {
 function showHome() {
   const todoDeck = deck('todo'), doneDeck = deck('done');
   const dateText = h('span');
-  const dateLine = h('button', { class: 'date', type: 'button', onclick: openCalendar }, dateText, h('span', { html: ICON.cal }));
-  const list = h('section', { class: 'today', 'aria-label': 'Today’s cards' });
+  const dateLine = h('button', { class: 'date', type: 'button', onclick: openCalendar }, dateText);
+  const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
+  const pick = h('button', { class: 'btn primary pick', type: 'button', onclick: openSort }, 'Pick today’s cards');
   const account = h('footer', { class: 'account' }, h('span', {}, state.email), ' · ', h('button', { class: 'link', type: 'button', onclick: signOut }, 'Sign out'));
   const write = composer();
   // the account line sits just below the fold, under the writing field: there if you scroll for it, out of the way otherwise
-  app.replaceChildren(h('header', { class: 'top' }, todoDeck.el, h('div', { class: 'day' }, h('h1', {}, 'Today'), dateLine), doneDeck.el), list, write.el, account);
+  app.replaceChildren(h('header', { class: 'top' }, logo('div'), dateLine, h('nav', { class: 'decks', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el)),
+    h('h1', { class: 'today-title', id: 'today-title' }, 'Today'), list, pick, write.el, account);
   app.className = 'home';
-  home = { todoDeck, doneDeck, dateLine, dateText, list, write };
+  home = { todoDeck, doneDeck, dateLine, dateText, list, pick, write };
   paint();
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) write.field.focus();   // on a computer, just start typing
 }
 
 function deck(name) {
   const count = h('b');
-  const stack = h('span', { class: 'stack' }, h('i'), h('i'), h('i'), count);
-  const el = h('button', { class: `deck deck-${name}`, type: 'button', onclick: name === 'done' ? openCalendar : openPile }, stack, h('span', {}, NAMES[name]));
-  return { el, stack, set(n) {
-    count.textContent = n; stack.dataset.n = Math.min(n, 3);
+  const el = h('button', { class: `deck deck-${name}`, type: 'button', onclick: name === 'done' ? openCalendar : openPile }, h('span', {}, NAMES[name]), count);
+  return { el, stack: count, set(n) {                       // stack: what a card flies to, and what bumps when it lands
+    count.textContent = n; el.dataset.n = Math.min(n, 3);
     el.setAttribute('aria-label', `${NAMES[name]} pile, ${plural(n, 'card')}`);
   } };
 }
@@ -191,6 +197,7 @@ function paint() {
     home.dateText.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     home.dateLine.setAttribute('aria-label', `${home.dateText.textContent}. Open the calendar`);
     home.list.replaceChildren(...(today.length ? today.map(todayCard) : [emptyToday(todo.length)]));
+    home.pick.hidden = !todo.length;
   }
   if (sheet) sheet.refresh();
 }
@@ -198,7 +205,7 @@ function paint() {
 function todayCard(c) {
   const el = h('article', { class: 'card today-card' });
   const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) }, h('span', { html: ICON.check }));
-  el.append(tick, h('button', { class: 'card-text', type: 'button', onclick: () => openCard(c) }, h('span', {}, c.text), chip(c)));
+  el.append(tick, h('button', { class: 'card-text', type: 'button', onclick: () => openCard(c) }, h('span', { class: 't' }, c.text), chip(c)));
   return el;
 }
 const chip = c => c.due_on ? h('span', { class: 'chip' }, h('span', { html: ICON.cal }), shortDay(c.due_on)) : '';
@@ -206,16 +213,13 @@ const chip = c => c.due_on ? h('span', { class: 'chip' }, h('span', { html: ICON
 function emptyToday(todoCount) {
   const box = h('div', { class: 'empty' });
   const back = state.returned?.on === dateKey() ? state.returned.n : 0;
-  const pick = label => h('button', { class: 'btn primary', type: 'button', onclick: openSort }, label);
   if (!todoCount && !state.doneCount)
     box.append(h('h2', {}, 'Start with a card'), h('p', {}, SR ? 'Write a task below, or tap the microphone and say it. One task per card.' : 'Write a task below. One task per card.'));
   else if (state.doneToday)
-    box.append(h('h2', {}, 'All done for today'), h('p', {}, `You did ${state.doneToday} today.`),
-      todoCount ? h('button', { class: 'btn quiet', type: 'button', onclick: openSort }, 'Pick more') : '');
+    box.append(h('h2', {}, 'All done for today'), h('p', {}, `You did ${state.doneToday} today.`));
   else if (todoCount)
     box.append(h('h2', {}, 'Nothing for today yet'),
-      h('p', {}, back ? `New day. ${back === 1 ? 'Yesterday’s card is' : `Yesterday’s ${back} cards are`} back on top of your pile.` : 'Go through your pile and pick what you can do today.'),
-      pick('Pick today’s cards'));
+      h('p', {}, back ? `New day. ${back === 1 ? 'Yesterday’s card is' : `Yesterday’s ${back} cards are`} back on top of your pile.` : 'Go through your pile and pick what you can do today.'));
   else box.append(h('h2', {}, 'Your pile is empty'), h('p', {}, 'Write a card below whenever something comes up.'));
   return box;
 }
@@ -258,10 +262,10 @@ function collapse(el) {
 // ------------------------------------------------------------------ writing a card (typing or talking)
 function composer() {
   const field = h('textarea', { rows: 1, maxlength: 500, placeholder: 'Write a card…', 'aria-label': 'Write a card', enterkeyhint: 'done', autocomplete: 'off' });
-  const mic = SR && h('button', { class: 'round mic', type: 'button', 'aria-label': 'Say a card', html: ICON.mic, onclick: listen });
-  const send = h('button', { class: 'round send', type: 'submit', 'aria-label': 'Add card', html: ICON.up });
+  const mic = SR && h('button', { class: 'mic', type: 'button', 'aria-label': 'Say a card', html: ICON.mic, onclick: listen });
+  const send = h('button', { class: 'send', type: 'submit', 'aria-label': 'Add card', html: ICON.plus });
   const when = datePicker(null, due => when.set(due), true);
-  const el = h('form', { class: `composer${SR ? '' : ' no-voice'}`, onsubmit: submit }, field, when.el, mic, send);
+  const el = h('form', { class: `composer${SR ? '' : ' no-voice'}`, onsubmit: submit }, h('div', { class: 'field-wrap' }, field, when.el, mic), send);
   let rec = null;
 
   function sync() {
@@ -277,7 +281,7 @@ function composer() {
   async function submit(e) {
     e.preventDefault();
     const text = tidyText(field.value), due = when.value();
-    if (!text) return;
+    if (!text) { field.focus(); return; }                    // + with nothing written: start writing
     const from = field.getBoundingClientRect();
     field.value = ''; sync();                                // ready for the next one straight away
     try {
@@ -381,7 +385,7 @@ function openCalendar() {
   const today = dateKey();
   let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected = today;
   let query = '', found = [], foundFor = null, asked = 0, timer = 0;
-  const search = h('input', { class: 'search', type: 'search', placeholder: 'Search all your cards', 'aria-label': 'Search all your cards',
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'Search all cards', 'aria-label': 'Search all your cards, done or not',
     enterkeyhint: 'search', autocomplete: 'off', spellcheck: 'false' });
   const close = closeButton('Close', () => d.close());
   close.setAttribute('autofocus', '');                     // not the search box: on a phone that would open the keyboard
@@ -389,7 +393,7 @@ function openCalendar() {
   const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Clear the search', html: ICON.close,
     onclick: () => { search.value = ''; search.dispatchEvent(new Event('input')); search.focus(); } });
   const wrap = h('div', { class: 'search-wrap' }, h('span', { class: 'glass', html: ICON.search }), search, clear);
-  const d = modal('sheet calendar', h('header', { class: 'sheet-head' }, wrap, close), body);
+  const d = modal('sheet calendar', h('header', { class: 'sheet-head' }, h('h2', {}, NAMES.done), close), h('div', { class: 'search-bar' }, wrap), body);
   d.addEventListener('close', () => { sheet = null; clearTimeout(timer); });
   sheet = { refresh: render };
   search.addEventListener('input', () => {
@@ -439,10 +443,11 @@ function openCalendar() {
     const { start, end } = range(), cells = [];
     for (let day = start; day <= end; day = addDays(1, day)) {
       const k = dateKey(day), list = days.get(k) || [], done = list.filter(c => c.pile === 'done').length, open = list.length - done;
-      cells.push(h('button', { class: `cell${day.getMonth() !== month.getMonth() ? ' out' : ''}${k === today ? ' now' : ''}${k === selected ? ' sel' : ''}`,
+      if (day.getMonth() !== month.getMonth()) { cells.push(h('span', { class: 'cell out', 'aria-hidden': 'true' })); continue; }
+      cells.push(h('button', { class: `cell${k === today ? ' now' : ''}${k === selected ? ' sel' : ''}${open ? ' has-due' : ''}`,
         type: 'button', 'aria-pressed': String(k === selected), onclick: () => pick(k, day),
         'aria-label': [dayName(k), done && `${done} done`, open && `${open} not done yet`].filter(Boolean).join(', ') },
-      h('span', { class: 'n' }, day.getDate()), h('span', { class: 'dots' }, done ? h('i', { class: 'got' }) : '', open ? h('i', { class: 'due' }) : '')));
+      h('span', { class: 'n' }, day.getDate()), h('span', { class: 'dots' }, done ? h('i', { class: 'got' }) : '')));
     }
     const step = n => showMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
     return [
@@ -450,7 +455,7 @@ function openCalendar() {
         h('button', { class: 'x', type: 'button', 'aria-label': 'Previous month', html: ICON.prev, onclick: () => step(-1) }),
         h('h2', { 'aria-live': 'polite' }, month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })),
         h('button', { class: 'x', type: 'button', 'aria-label': 'Next month', html: ICON.next, onclick: () => step(1) })),
-      h('div', { class: 'cal-grid cal-head', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5, 6].map(i => h('span', {}, addDays(i, new Date(2024, 0, 1)).toLocaleDateString(undefined, { weekday: 'narrow' })))),
+      h('div', { class: 'cal-grid cal-head', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5, 6].map(i => h('span', {}, addDays(i, new Date(2024, 0, 1)).toLocaleDateString(undefined, { weekday: 'short' })))),
       h('div', { class: 'cal-grid' }, cells),
       ...dayList(selected, days.get(selected) || []),
     ];
@@ -484,7 +489,6 @@ function openCalendar() {
 function row(c, withDay) {
   const done = c.pile === 'done';
   return h('button', { class: `card row${done ? ' is-done' : ''}`, type: 'button', onclick: () => openCard(c) },
-    h('span', { class: 'mark', html: done ? ICON.check : '' }),
     h('span', { class: 'what' }, h('span', { class: 't' }, c.text), h('span', { class: 'sub' }, status(c, withDay))));
 }
 function status(c, withDay) {
@@ -536,7 +540,8 @@ function openSort() {
       h('button', { class: 'btn secondary', type: 'button', onclick: () => decide('later') }, 'Not today'),
       h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: () => decide('today') }, 'Today')),
     h('button', { class: 'btn quiet', type: 'button', onclick: () => decide('bin') }, 'Throw away'));
-  const d = modal('sort', h('header', { class: 'sort-head' }, progress, closeButton('Stop', () => d.close())), stage, controls);
+  const d = modal('sort', h('header', { class: 'sort-head' }, closeButton('Stop', () => d.close())),
+    h('div', { class: 'sort-title' }, h('h2', {}, 'Pick today’s cards'), progress), stage, controls);
   d.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') { e.preventDefault(); decide('today'); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); decide('later'); }
@@ -630,8 +635,7 @@ function showSignIn(step = 'email', email = '') {
   document.querySelectorAll('dialog').forEach(d => d.close());
   home = null; sheet = null; cards.clear(); state.email = null; state.returned = null;
   const msg = h('p', { class: 'form-msg', role: 'alert' });
-  const brand = h('div', { class: 'brand' }, h('span', { class: 'stack logo', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-    h('h1', {}, 'Doable'), h('p', {}, 'One task per card.'));
+  const brand = h('div', { class: 'brand' }, logo('h1'), h('p', {}, 'One task per card.'));
   let form, input;
   if (step === 'email') {
     input = h('input', { class: 'field', type: 'email', name: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'off', spellcheck: 'false',

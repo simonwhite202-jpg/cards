@@ -90,9 +90,10 @@ const codeHash = (email, code) => sha(`${email}:${code}`);
 async function sendCode(email, code) {
   const subject = `${code} is your ${APP_NAME} code`;
   const text = `Your ${APP_NAME} code is ${code}\n\nIt works for 15 minutes. If you didn't ask for it, you can ignore this email.`;
-  const html = `<p style="font:16px/1.5 system-ui,sans-serif;color:#29261F">Your ${APP_NAME} code is</p>
-<p style="font:600 32px/1.2 system-ui,sans-serif;letter-spacing:6px;color:#29261F;margin:8px 0 20px">${code}</p>
-<p style="font:14px/1.5 system-ui,sans-serif;color:#6E685E">It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p>`;
+  const html = `<p style="font:700 24px/1 system-ui,sans-serif;color:#0B3829;margin:0 0 20px">doable</p>
+<p style="font:16px/1.5 system-ui,sans-serif;color:#17251F;margin:0">Your ${APP_NAME} code is</p>
+<p style="font:600 32px/1.2 system-ui,sans-serif;letter-spacing:6px;color:#17251F;margin:8px 0 20px">${code}</p>
+<p style="font:14px/1.5 system-ui,sans-serif;color:#53645B;margin:0">It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p>`;
   if (!EMAIL_ON) { console.log(`[email not set up] ${APP_NAME} code for ${email}: ${code}`); return true; }
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST',

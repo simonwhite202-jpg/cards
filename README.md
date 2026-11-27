@@ -43,8 +43,6 @@ The arrows move between months.
 
 **Signing out** is at the very bottom of the main screen: scroll down past the writing box.
 
-Light and dark follow your device's setting.
-
 ## Signing up and signing in
 
 There are no passwords. You enter your email and get a 6-digit code. A new email address simply starts a new account. Codes work for 15 minutes and allow five tries. A device stays signed in for a year from its last use.
@@ -83,7 +81,10 @@ It works in any modern browser, on a computer, tablet or phone. Your cards live 
 - **Voice** uses the browser's built-in speech recognition, which works in Chrome, Edge and Safari (on iPhone, Siri must be switched on). Firefox doesn't support it, so the microphone button isn't shown there. The phone keyboard's own dictation works everywhere. The browser sends what you say to its speech service (Google's in Chrome, Apple's in Safari) to turn it into text.
 - **Dates** use the browser's own date picker. "Today" is always your device's date, so a card for Thursday turns up on Thursday wherever you are.
 - **Security:** codes and sessions are stored only as hashes. Sign-in is rate limited per email and per connection. Each person sees only their own cards. Pages are served with a strict content security policy.
-- **Design:** paper cards on a warm desk, with an index card's red line along the top of each card. The font is **Lexend**, designed for easy reading. All colours are tokens at the top of `public/styles.css`.
+- **Design:** white index cards, each with a thin red line near the top, on a warm white background. The logo is a forest-green tick box with **doable** in lowercase.
+  - **Type:** DM Sans for headings and tasks, Inter for everything else.
+  - **Colour:** forest green is kept for the main button on each screen, ticked boxes, the selected day and the pile counts.
+  - All colours and type sizes are tokens at the top of `public/styles.css`.
 
 ## Files
 

@@ -1,0 +1,9 @@
+{
+  "name": "cards",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One task per card: a To do pile, today's cards and a Done pile",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22.5" }
+}

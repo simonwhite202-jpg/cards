@@ -1,0 +1,296 @@
+// Cards: one task per card, in three piles (To do, Today, Done). Zero-dependency Node server (Node 22.5+).
+// Run: node server.js   then open http://localhost:3000
+'use strict';
+process.removeAllListeners('warning');                       // node:sqlite prints an ExperimentalWarning on load
+process.on('warning', w => { if (w.name !== 'ExperimentalWarning') console.warn(w); });
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+
+const APP_NAME = 'Cards';
+const PORT = Number(process.env.PORT) || 3000;
+// The database must live on persistent storage. On Railway an attached volume is announced in RAILWAY_VOLUME_MOUNT_PATH.
+const DB_FILE = process.env.DB_FILE || path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, 'data'), 'cards.db');
+const PUBLIC = path.join(__dirname, 'public');
+const EMAIL_ON = !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+
+const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const CODE_TTL = 15 * MIN, CODE_TRIES = 5, CODE_GAP = 30e3, CODES_PER_HOUR = 5;
+const SESSION_TTL = 365 * DAY;
+const MAX_TEXT = 500;
+const PILES = ['todo', 'today', 'done', 'bin'];             // bin = thrown away; emptied after 30 days
+
+// ---------------------------------------------------------------- database
+fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+const db = new DatabaseSync(DB_FILE);
+db.exec(`
+PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL);
+-- the latest sign-in code for an email (only its hash), with what's needed to limit how often codes are sent and tried
+CREATE TABLE IF NOT EXISTS codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0,
+  sent_at INTEGER NOT NULL, sent_count INTEGER NOT NULL, window_start INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
+-- pos orders a pile (lowest = top of the To do pile, first card of the day). today_on = the user's local date the card was
+-- put in Today; a Today card from an earlier day goes back on top of the To do pile. done_at = when it was done.
+CREATE TABLE IF NOT EXISTS cards (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text TEXT NOT NULL, pile TEXT NOT NULL DEFAULT 'todo' CHECK (pile IN ('todo','today','done','bin')), pos REAL NOT NULL DEFAULT 0,
+  today_on TEXT, done_at TEXT, binned_at TEXT, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS cards_by_pile ON cards (user_id, pile, pos);
+CREATE INDEX IF NOT EXISTS cards_by_done ON cards (user_id, pile, done_at);
+`);
+const stmts = new Map();
+const stmt = sql => stmts.get(sql) || stmts.set(sql, db.prepare(sql)).get(sql);
+const get = (sql, ...a) => stmt(sql).get(...a);
+const all = (sql, ...a) => stmt(sql).all(...a);
+const run = (sql, ...a) => stmt(sql).run(...a);
+function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } }
+
+const CARD = 'SELECT id, text, pile, pos, today_on, done_at, created_at FROM cards';
+const nowIso = () => new Date().toISOString();
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+function fail(status, message) { throw Object.assign(new Error(message), { status }); }
+
+function tidy() {
+  run("DELETE FROM cards WHERE pile='bin' AND binned_at < ?", new Date(Date.now() - 30 * DAY).toISOString());
+  run('DELETE FROM sessions WHERE expires_at < ?', Date.now());
+  run('DELETE FROM codes WHERE sent_at < ? AND expires_at < ?', Date.now() - DAY, Date.now());
+  for (const [k, v] of hits) if (Date.now() - v.start > HOUR) hits.delete(k);
+}
+
+// ---------------------------------------------------------------- sign in (an emailed code; a new email is a new account)
+const hits = new Map();                                       // per-IP counters, so one visitor can't send codes to everyone
+function limit(key, max) {
+  const now = Date.now(); let h = hits.get(key);
+  if (!h || now - h.start > HOUR) hits.set(key, h = { start: now, n: 0 });
+  if (++h.n > max) fail(429, 'Too many tries. Please wait a while and try again.');
+}
+const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+const cleanEmail = e => String(e || '').trim().toLowerCase();
+const codeHash = (email, code) => sha(`${email}:${code}`);
+
+async function sendCode(email, code) {
+  const subject = `${code} is your ${APP_NAME} code`;
+  const text = `Your ${APP_NAME} code is ${code}\n\nIt works for 15 minutes. If you didn't ask for it, you can ignore this email.`;
+  const html = `<p style="font:16px/1.5 system-ui,sans-serif;color:#29261F">Your ${APP_NAME} code is</p>
+<p style="font:600 32px/1.2 system-ui,sans-serif;letter-spacing:6px;color:#29261F;margin:8px 0 20px">${code}</p>
+<p style="font:14px/1.5 system-ui,sans-serif;color:#6E685E">It works for 15 minutes. If you didn't ask for it, you can ignore this email.</p>`;
+  if (!EMAIL_ON) { console.log(`[email not set up] ${APP_NAME} code for ${email}: ${code}`); return true; }
+  try {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [email], subject, text, html }) });
+    if (!r.ok) { console.error(`code email to ${email} failed: ${r.status} ${await r.text()}`); return false; }
+    return true;
+  } catch (e) { console.error(`code email to ${email} failed: ${e.message}`); return false; }
+}
+
+async function loginStart(req, res, body) {
+  const email = cleanEmail(body.email);
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, 'That doesn’t look like an email address.');
+  limit('start:' + ipOf(req), 20);
+  const now = Date.now(), row = get('SELECT * FROM codes WHERE email=?', email);
+  if (row && now - row.sent_at < CODE_GAP) fail(429, 'We’ve just sent you a code. Give it a moment to arrive.');
+  const fresh = !row || now - row.window_start > HOUR;
+  const count = fresh ? 1 : row.sent_count + 1;
+  if (count > CODES_PER_HOUR) fail(429, 'That’s a lot of codes. Please try again in an hour.');
+  const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+  run(`INSERT INTO codes (email, hash, expires_at, tries, sent_at, sent_count, window_start) VALUES (?,?,?,0,?,?,?)
+       ON CONFLICT (email) DO UPDATE SET hash=excluded.hash, expires_at=excluded.expires_at, tries=0, sent_at=excluded.sent_at,
+       sent_count=excluded.sent_count, window_start=excluded.window_start`,
+    email, codeHash(email, code), now + CODE_TTL, now, count, fresh ? now : row.window_start);
+  if (!await sendCode(email, code)) {
+    run("UPDATE codes SET hash='', expires_at=0, sent_at=0 WHERE email=?", email);
+    fail(502, 'We couldn’t send the email just now. Please try again in a minute.');
+  }
+  return { ok: true };
+}
+
+function loginVerify(req, res, body) {
+  const email = cleanEmail(body.email), code = String(body.code || '').replace(/\D/g, '');
+  limit('verify:' + ipOf(req), 30);
+  const row = get('SELECT * FROM codes WHERE email=?', email);
+  if (!row || !row.hash || row.expires_at < Date.now()) fail(400, 'That code has expired. Ask for a new one.');
+  if (row.tries >= CODE_TRIES) fail(400, 'Too many tries with that code. Ask for a new one.');
+  const a = Buffer.from(codeHash(email, code)), b = Buffer.from(row.hash);
+  if (code.length !== 6 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    run('UPDATE codes SET tries = tries + 1 WHERE email=?', email);
+    fail(400, 'That code isn’t right. Check the email and try again.');
+  }
+  run("UPDATE codes SET hash='', expires_at=0 WHERE email=?", email);
+  let user = get('SELECT id FROM users WHERE email=?', email);
+  if (!user) user = { id: Number(run('INSERT INTO users (email, created_at) VALUES (?,?)', email, nowIso()).lastInsertRowid) };
+  const token = crypto.randomBytes(32).toString('base64url');
+  run('INSERT INTO sessions (hash, user_id, expires_at) VALUES (?,?,?)', sha(token), user.id, Date.now() + SESSION_TTL);
+  res.setHeader('Set-Cookie', cookie(req, token, SESSION_TTL));
+  return { email };
+}
+
+const secure = req => req.headers['x-forwarded-proto'] === 'https' || !!req.socket.encrypted;
+const cookie = (req, value, ttl) => `sid=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(ttl / 1000)}${secure(req) ? '; Secure' : ''}`;
+const sidOf = req => (/(?:^|;\s*)sid=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || '') || [])[1];
+
+// The signed-in user, if any. Sessions last a year from the last visit (renewed at most once a day).
+function currentUser(req, res) {
+  const sid = sidOf(req); if (!sid) return null;
+  const s = get('SELECT s.user_id, s.expires_at, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash=?', sha(sid));
+  if (!s || s.expires_at < Date.now()) return null;
+  if (s.expires_at < Date.now() + SESSION_TTL - DAY) {
+    run('UPDATE sessions SET expires_at=? WHERE hash=?', Date.now() + SESSION_TTL, sha(sid));
+    res.setHeader('Set-Cookie', cookie(req, sid, SESSION_TTL));
+  }
+  return { id: s.user_id, email: s.email };
+}
+
+// ---------------------------------------------------------------- cards
+const isDate = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+function cleanText(t) {
+  const text = String(t ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) fail(400, 'A card needs a few words.');
+  if (text.length > MAX_TEXT) fail(400, `That’s a long card. Keep it under ${MAX_TEXT} characters.`);
+  return text;
+}
+// a position just above the top (end = 'top') or below the bottom (end = 'bottom') of one of the user's piles
+function edge(uid, pile, end) {
+  const r = get(`SELECT ${end === 'top' ? 'MIN' : 'MAX'}(pos) AS p FROM cards WHERE user_id=? AND pile=?`, uid, pile);
+  return r.p == null ? 0 : end === 'top' ? r.p - 1 : r.p + 1;
+}
+
+// A new day: cards left in Today from an earlier day go back on top of the To do pile, in the same order.
+function rollover(uid, date) {
+  return tx(() => {
+    const left = all("SELECT id FROM cards WHERE user_id=? AND pile='today' AND (today_on IS NULL OR today_on < ?) ORDER BY pos", uid, date);
+    if (!left.length) return 0;
+    const top = edge(uid, 'todo', 'top');
+    left.forEach((c, i) => run("UPDATE cards SET pile='todo', today_on=NULL, pos=? WHERE id=?", top - left.length + 1 + i, c.id));
+    return left.length;
+  });
+}
+
+function state(user, url) {
+  const date = url.searchParams.get('date'), since = url.searchParams.get('since') || '';
+  const returned = isDate(date) ? rollover(user.id, date) : 0;
+  return {
+    email: user.email,
+    cards: all(CARD + " WHERE user_id=? AND pile IN ('todo','today') ORDER BY pos", user.id),
+    doneCount: get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done'", user.id).n,
+    doneToday: /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(since) ? get("SELECT COUNT(*) AS n FROM cards WHERE user_id=? AND pile='done' AND done_at >= ?", user.id, since).n : 0,
+    returned,
+  };
+}
+
+function donePage(user, url) {
+  const before = url.searchParams.get('before'), n = 60;
+  const rows = before
+    ? all(CARD + " WHERE user_id=? AND pile='done' AND done_at < ? ORDER BY done_at DESC LIMIT ?", user.id, before, n + 1)
+    : all(CARD + " WHERE user_id=? AND pile='done' ORDER BY done_at DESC LIMIT ?", user.id, n + 1);
+  return { cards: rows.slice(0, n), more: rows.length > n };
+}
+
+function addCard(user, body) {
+  const text = cleanText(body.text);
+  const r = run("INSERT INTO cards (user_id, text, pile, pos, created_at) VALUES (?,?,'todo',?,?)", user.id, text, edge(user.id, 'todo', 'top'), nowIso());
+  return { card: get(CARD + ' WHERE id=?', Number(r.lastInsertRowid)) };
+}
+
+// Change a card's words, or move it to another pile. body: { text } and/or { pile, to: 'top'|'bottom', pos, date }
+function updateCard(user, id, body) {
+  if (!get('SELECT id FROM cards WHERE id=? AND user_id=?', id, user.id)) fail(404, 'That card has gone.');
+  return tx(() => {
+    if (body.text !== undefined) run('UPDATE cards SET text=? WHERE id=?', cleanText(body.text), id);
+    if (body.pile !== undefined) {
+      const pile = body.pile, pos = Number.isFinite(body.pos) ? body.pos : null;
+      if (!PILES.includes(pile)) fail(400, 'Unknown pile.');
+      if (pile === 'todo')
+        run("UPDATE cards SET pile='todo', pos=?, today_on=NULL, done_at=NULL, binned_at=NULL WHERE id=?", pos ?? edge(user.id, 'todo', body.to === 'bottom' ? 'bottom' : 'top'), id);
+      else if (pile === 'today') {
+        if (!isDate(body.date)) fail(400, 'Missing today’s date.');
+        run("UPDATE cards SET pile='today', pos=?, today_on=?, done_at=NULL, binned_at=NULL WHERE id=?", pos ?? edge(user.id, 'today', 'bottom'), body.date, id);
+      }
+      // a card thrown away from the Done pile keeps its done_at, so putting it back restores when it was done
+      else if (pile === 'done') run("UPDATE cards SET pile='done', done_at=COALESCE(done_at, ?), binned_at=NULL WHERE id=?", nowIso(), id);
+      else run("UPDATE cards SET pile='bin', binned_at=? WHERE id=?", nowIso(), id);
+    }
+    return { card: get(CARD + ' WHERE id=?', id) };
+  });
+}
+
+// ---------------------------------------------------------------- http
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > 16e3) { reject(Object.assign(new Error('Too much data.'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { const v = chunks.length ? JSON.parse(Buffer.concat(chunks)) : {}; resolve(v && typeof v === 'object' ? v : {}); } catch { reject(Object.assign(new Error('Bad request.'), { status: 400 })); } });
+    req.on('error', reject);
+  });
+}
+function json(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) });
+  res.end(body);
+}
+
+async function api(req, res, url) {
+  const p = url.pathname, m = req.method;
+  // Changes must be JSON: a plain cross-site form can't send that, which (with SameSite cookies) keeps out forged requests.
+  if (m !== 'GET' && !/^application\/json\b/.test(req.headers['content-type'] || '')) fail(415, 'Expected JSON.');
+  const body = m === 'GET' ? {} : await readJson(req);
+  if (m === 'POST' && p === '/api/login/start') return loginStart(req, res, body);
+  if (m === 'POST' && p === '/api/login/verify') return loginVerify(req, res, body);
+  if (m === 'POST' && p === '/api/logout') {
+    const sid = sidOf(req); if (sid) run('DELETE FROM sessions WHERE hash=?', sha(sid));
+    res.setHeader('Set-Cookie', cookie(req, '', 0)); return { ok: true };
+  }
+  const user = currentUser(req, res);
+  if (!user) fail(401, 'Please sign in.');
+  if (m === 'GET' && p === '/api/state') return state(user, url);
+  if (m === 'GET' && p === '/api/done') return donePage(user, url);
+  if (m === 'POST' && p === '/api/cards') return addCard(user, body);
+  const card = /^\/api\/cards\/(\d+)$/.exec(p);
+  if (m === 'PATCH' && card) return updateCard(user, Number(card[1]), body);
+  fail(404, 'Not found.');
+}
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+function serveStatic(req, res, pathname) {
+  let file;
+  try { file = path.join(PUBLIC, path.normalize(decodeURIComponent(pathname === '/' ? '/index.html' : pathname))); } catch { file = ''; }
+  const notFound = () => { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); };
+  if (!file.startsWith(PUBLIC + path.sep)) return notFound();
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return notFound();
+    const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ETag: etag }); return res.end(); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Content-Length': st.size, ETag: etag, 'Cache-Control': 'no-cache' });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+const SECURITY = {
+  'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+};
+
+const server = http.createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
+  const url = new URL(req.url, 'http://localhost');
+  if (!url.pathname.startsWith('/api/')) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    return serveStatic(req, res, url.pathname);
+  }
+  try { json(res, 200, await api(req, res, url)); }
+  catch (e) {
+    if (e.status) return json(res, e.status, { error: e.message });
+    console.error(e); json(res, 500, { error: 'Something went wrong. Please try again.' });
+  }
+});
+
+tidy(); setInterval(tidy, 6 * HOUR).unref();
+server.listen(PORT, () => {
+  console.log(`${APP_NAME} is running at http://localhost:${PORT}  (database: ${DB_FILE})`);
+  if (!EMAIL_ON) console.log('Email is not set up (RESEND_API_KEY, EMAIL_FROM), so sign-in codes are printed here instead.');
+});

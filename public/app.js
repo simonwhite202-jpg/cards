@@ -189,7 +189,8 @@ function throwAway(c) {
 
 // ------------------------------------------------------------------ every screen: the logo, and the ••• menu
 function header() {
-  return h('header', { class: 'bar' }, logo('div'), h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', html: ICON.dots, onclick: openMenu }));
+  return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: pick today’s tasks', onclick: () => showPick() }, logo('span')),
+    h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', html: ICON.dots, onclick: openMenu }));
 }
 // The ••• menu: the other screens, and your account
 function openMenu(e) {
@@ -248,7 +249,7 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     current = { c: next, el };
     drag(el);
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
-    if (!controls.querySelector('.actions')) controls.replaceChildren(h('div', { class: 'actions' },
+    if (!controls.querySelector('.pick-actions')) controls.replaceChildren(h('div', { class: 'actions pick-actions' },
       h('button', { class: 'btn secondary', type: 'button', onclick: () => decide('later') }, 'Not today'),
       h('button', { class: 'btn primary', type: 'button', onclick: () => decide('today') }, 'Today')));
   }
@@ -304,11 +305,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); p.decide('today'); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); p.decide('later'); }
 });
-const emptyPile = () => h('div', { class: 'empty-pile', role: 'img', 'aria-label': 'Your pile is empty' }, h('span', { html: ICON.cards }));
+const yayCard = () => h('div', { class: 'card sort-card yay-card' }, h('p', {}, 'Yay, no tasks!'));
 
 // ------------------------------------------------------------------ the first screen: pick today's tasks
-// Hello, the date, and the pile. The end of the pile goes to Today, and so does Today in the ••• menu. An empty pile
-// offers Add a card. Also opened from the To do tile, to pick more.
+// Each day opens here: Hello, the date, and the pile to swipe through (cards dated for today and yesterday's unfinished
+// ones on top, then the rest of the To do pile): Today or Not today. The end of the pile goes to Today, and so does Today
+// in the ••• menu. With nothing in the pile, a card says so, with Add a card. The logo comes back here from anywhere, and
+// so does the To do tile on Today, to pick more.
 let pickPile = null;
 function showPick() {
   document.querySelectorAll('dialog').forEach(d => d.close());
@@ -324,8 +327,10 @@ function showPick() {
       toast(`That’s the whole pile. ${picked ? `${plural(picked, 'card')} for today.` : 'Nothing picked for today.'}`);
     },
     onEmpty: (stage, controls) => {
-      stage.replaceChildren(emptyPile());
-      controls.replaceChildren(h('button', { class: 'btn primary add-card', type: 'button', onclick: () => openAdd(p.show) }, h('span', { html: ICON.plus }), 'Add a card'));
+      stage.replaceChildren(yayCard());
+      controls.replaceChildren(h('div', { class: 'actions' },
+        h('button', { class: 'btn secondary', type: 'button', onclick: toToday }, 'Go to Today'),
+        h('button', { class: 'btn primary add-card', type: 'button', onclick: () => openNewCard('pile', p.show) }, h('span', { html: ICON.plus }), 'Add a card')));
     },
   });
   app.className = 'pick-view';
@@ -335,13 +340,6 @@ function showPick() {
   p.show();
 }
 
-// Add a card (when the pile is empty): the writing box in a sheet; each card goes on top of the pile.
-function openAdd(added) {
-  const write = composer(card => { added(card); toast('On your pile'); });
-  upSheet('add-sheet', h('h2', {}, 'Add a card'), h('p', { class: 'hint' }, 'One task per card. Add as many as you like.'), write.el);
-  write.field.focus();
-}
-
 // ------------------------------------------------------------------ Today: the date, the two piles, today's cards, the writing box
 // With nothing (left) for today, the pile is there instead, to pick from.
 function showHome() {
@@ -349,13 +347,11 @@ function showHome() {
   const todoDeck = tile('todo'), doneDeck = tile('done');
   const dateLine = h('p', { class: 'date-line' });
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
-  const write = composer((card, from) => {                  // a new card flies onto the To do pile
-    fly({ getBoundingClientRect: () => from }, home.todoDeck, h('div', { class: 'card ghost-new' }, card.text)).then(paint);
-    toast('On your To do pile', { label: 'Do today', run: () => move(card, 'today') });
-  });
+  const addBar = h('div', { class: 'add-bar' },
+    h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('today') }, h('span', { html: ICON.plus }), 'Add a card'));
   const rest = cardPile({ onEmpty: (stage, controls) => {
-    stage.replaceChildren(emptyPile());
-    controls.replaceChildren(h('p', { class: 'hint' }, 'Your To do pile is empty. Add a card below.'));
+    stage.replaceChildren(yayCard());
+    controls.replaceChildren();
   } });
   // when everything picked for today is done: well done, and the pile below to add more
   const praise = h('p', { class: 'hint' });
@@ -363,22 +359,23 @@ function showHome() {
   rest.praise = praise;
   rest.el = h('div', { class: 'home-pile' }, rest.well, rest.stage, rest.controls);
   app.replaceChildren(header(), dateLine, h('nav', { class: 'tiles', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el),
-    h('h1', { class: 'today-title', id: 'today-title' }, 'Today'), list, write.el);
+    h('h1', { class: 'today-title', id: 'today-title' }, 'Today'), list, addBar);
   app.className = 'home';
   view = 'home'; doneView = null;
-  home = { todoDeck, doneDeck, dateLine, list, write, pile: rest };
+  home = { todoDeck, doneDeck, dateLine, list, pile: rest };
   paint();
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) write.field.focus();   // on a computer, just start typing
 }
 
-// The two piles: To do (tap to pick from it) and Done today (tap for Done history).
+// The two piles: To do (Organise: back to the pile, to pick from it) and Done today (History: Done history).
 function tile(name) {
   const count = h('b');
+  const action = name === 'done' ? 'History' : 'Organise';
   const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: name === 'done' ? () => showDone() : () => showPick() },
-    h('span', { class: 'tile-icon', html: name === 'done' ? ICON.check : ICON.clipboard }), h('span', { class: 'tile-label' }, NAMES[name]), count);
+    h('span', { class: 'tile-icon', html: name === 'done' ? ICON.check : ICON.clipboard }),
+    h('span', { class: 'tile-text' }, h('span', { class: 'tile-label' }, NAMES[name]), h('span', { class: 'tile-action' }, action, h('span', { html: ICON.next }))), count);
   return { el, stack: count, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;
-    el.setAttribute('aria-label', name === 'done' ? `Done today: ${n}. Open Done history` : `To do: ${plural(n, 'card')}. Pick from it`);
+    el.setAttribute('aria-label', name === 'done' ? `Done today: ${n}. History` : `To do: ${plural(n, 'card')}. ${action}`);
   } };
 }
 
@@ -449,63 +446,31 @@ function collapse(el) {
 // ------------------------------------------------------------------ writing a card (typing or talking)
 // One box: the words, the microphone and +. onAdded(card, from): what this screen does with a new card (already on top of
 // the To do pile).
-function composer(onAdded) {
-  const field = h('textarea', { rows: 1, maxlength: 500, placeholder: 'Add a card', 'aria-label': 'Add a card', enterkeyhint: 'done', autocomplete: 'off' });
-  const mic = SR && h('button', { class: 'mic', type: 'button', 'aria-label': 'Say a card', html: ICON.mic, onclick: listen });
-  const send = h('button', { class: 'send', type: 'submit', 'aria-label': 'Add card', html: ICON.plus });
-  const el = h('form', { class: `composer${SR ? '' : ' no-voice'}`, onsubmit: submit }, h('div', { class: 'field-wrap' }, field, mic, send));
-  let rec = null;
-
-  function sync() {
-    el.classList.toggle('has-text', !!field.value.trim());
-    field.style.height = 'auto';
-    field.style.height = `${Math.min(field.scrollHeight, 136)}px`;
-  }
-  field.addEventListener('input', sync);
-  field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); el.requestSubmit(); } });
-
-  async function submit(e) {
-    e.preventDefault();
-    const text = tidyText(field.value);
-    if (!text) { field.focus(); return; }                    // + with nothing written: start writing
-    const from = field.getBoundingClientRect();
-    field.value = ''; sync();                                // ready for the next one straight away
-    try {
-      const { card } = await api('POST', '/api/cards', { text, date: dateKey() });
-      cards.set(card.id, card);
-      onAdded(card, from);
-    } catch (err) {
-      if (err.quiet) return;
-      if (!field.value) { field.value = text; sync(); }
-      toast(err.message);
-    }
-  }
-
-  function listen() {
-    if (rec) { rec.stop(); return; }
-    try { rec = new SR(); } catch { toast('Voice isn’t available here. You can type instead.'); return; }
-    rec.lang = navigator.language || 'en-GB';
-    rec.interimResults = true;
-    rec.continuous = false;
-    const before = field.value.trim();
-    rec.onresult = e => {
-      const said = [...e.results].map(r => r[0].transcript).join(' ').trim();
-      const text = [before, said].filter(Boolean).join(' ');
-      field.value = text.charAt(0).toUpperCase() + text.slice(1);
-      sync();
-    };
-    rec.onerror = e => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('The microphone is blocked. You can type instead.');
-      else if (e.error === 'no-speech') toast('Didn’t catch that. Try again?');
-      else if (e.error !== 'aborted') toast('Voice isn’t working just now. You can type instead.');
-    };
-    rec.onend = () => { rec = null; el.classList.remove('listening'); field.placeholder = 'Add a card'; mic.setAttribute('aria-label', 'Say a card'); sync(); };
-    el.classList.add('listening');
-    field.placeholder = 'Listening…';
-    mic.setAttribute('aria-label', 'Stop listening');
-    try { rec.start(); } catch { rec.onend(); }
-  }
-  return { el, field };
+// Talk a card in: what's heard goes into the field as it comes. Tap the microphone again to stop.
+let rec = null;
+function dictate(field, mic, holder, after = () => {}) {
+  if (rec) { rec.stop(); return; }
+  try { rec = new SR(); } catch { toast('Voice isn’t available here. You can type instead.'); return; }
+  rec.lang = navigator.language || 'en-GB';
+  rec.interimResults = true;
+  rec.continuous = false;
+  const before = field.value.trim(), placeholder = field.placeholder, label = mic.getAttribute('aria-label');
+  rec.onresult = e => {
+    const said = [...e.results].map(r => r[0].transcript).join(' ').trim();
+    const text = [before, said].filter(Boolean).join(' ');
+    field.value = text.charAt(0).toUpperCase() + text.slice(1);
+    after();
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('The microphone is blocked. You can type instead.');
+    else if (e.error === 'no-speech') toast('Didn’t catch that. Try again?');
+    else if (e.error !== 'aborted') toast('Voice isn’t working just now. You can type instead.');
+  };
+  rec.onend = () => { rec = null; holder.classList.remove('listening'); field.placeholder = placeholder; mic.setAttribute('aria-label', label); after(); };
+  holder.classList.add('listening');
+  field.placeholder = 'Listening…';
+  mic.setAttribute('aria-label', 'Stop listening');
+  try { rec.start(); } catch { rec.onend(); }
 }
 
 // Open the browser's own date picker. A date means "not until then", so the earliest is tomorrow.
@@ -534,6 +499,61 @@ function modal(cls, ...content) {
 // a sheet that slides up from the bottom of the screen
 const upSheet = (cls, ...content) => modal(`up-sheet ${cls}`, h('div', { class: 'grip', 'aria-hidden': 'true' }), ...content);
 const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'aria-label': label, html: ICON.close, onclick: fn });
+
+// Add a card: a blank card to fill in, with the date button in its corner, and room for details. With a date it's set
+// aside until then, and that day it's back on the To do pile. Without one, it goes on today's list (to = 'today', from
+// Today) or on top of the To do pile (to = 'pile', from the first screen). added(card) is told about it.
+function openNewCard(to = 'today', added) {
+  const plain = to === 'today' ? 'Add to today' : 'Add to pile';
+  let due = null, busy = false;
+  const field = h('textarea', { class: 'sheet-name', rows: 2, maxlength: 500, placeholder: 'What needs doing?', 'aria-label': 'What needs doing?',
+    enterkeyhint: 'done', autocomplete: 'off' });
+  const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight}px`; };
+  field.addEventListener('input', grow);
+  field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+  const box = h('div', { class: 'card name-box new-card' }, field);
+  const mic = SR && h('button', { class: 'mic', type: 'button', 'aria-label': 'Say it', html: ICON.mic, onclick: () => dictate(field, mic, box, grow) });
+  if (mic) box.append(mic);
+  const details = h('textarea', { class: 'sheet-details', rows: 4, maxlength: 5000, 'aria-label': 'Details', placeholder: 'Add details' });
+  details.addEventListener('input', () => { details.style.height = 'auto'; details.style.height = `${Math.max(details.scrollHeight, 96)}px`; });
+  const add = h('button', { class: 'btn primary', type: 'submit' }, plain);
+
+  // the date button: a calendar icon, or the date it's set aside until (with a × to take it off)
+  const input = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
+  input.addEventListener('change', () => { if (input.value) setDue(input.value); });
+  const corner = h('span', { class: 'date-corner' });
+  function setDue(v) {
+    due = v || null; input.value = due || '';
+    add.textContent = due ? `Add for ${dayWord(due)}` : plain;
+    corner.replaceChildren(...[due && h('button', { class: 'date-clear', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => setDue(null) }),
+      h('span', { class: 'picker' }, h('button', { class: `date-btn${due ? ' set' : ''}`, type: 'button', onclick: () => openPicker(input),
+        'aria-label': due ? `Date: ${dayName(due)}. Change it` : 'Add a date' }, h('span', { html: ICON.cal }), due ? h('span', {}, shortDay(due)) : ''), input)].filter(Boolean));
+  }
+  setDue(null);
+
+  const form = h('form', { class: 'new-card-form', onsubmit: async e => {
+    e.preventDefault();
+    const text = tidyText(field.value);
+    if (!text) { field.focus(); return; }
+    if (busy) return;
+    busy = true; add.disabled = true;
+    try {
+      const { card } = await api('POST', '/api/cards', { text, notes: details.value, due_on: due, pile: to === 'today' && !due ? 'today' : undefined, date: dateKey() });
+      cards.set(card.id, card);
+      d.close();
+      paint();
+      added?.(card);
+      if (due) toast(`Saved for ${dayWord(due)}. It’ll be back in your To do pile that day.`);
+      else if (to === 'pile') toast('On your To do pile');
+    } catch (err) {
+      busy = false; add.disabled = false;
+      if (!err.quiet) toast(err.message);
+    }
+  } }, h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box, h('div', { class: 'details-box' }, details),
+    h('div', { class: 'actions' }, add));
+  const d = upSheet('card-sheet new-card-sheet', form);
+  field.focus();
+}
 
 // A card's sheet (tap a card in Today, or a search result): × and the date button at the top; the name and details, both
 // editable (saved as you tap away); then Not today (back on the To do pile) and Done, and a small Throw away.

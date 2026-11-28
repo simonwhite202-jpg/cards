@@ -8,28 +8,28 @@ A very simple task tool built on the ADHD prompt-card habit: **one task per card
 
 A card can also be held until a **date**. On that day it comes back to the To do pile by itself, so you don't have to remember it.
 
-Every screen has the logo at the top left and a **•••** menu at the top right: **Today**, **Done history**, **Set a password** (or **Change password**) and **Sign out**. On a phone, Back returns to Today.
+Every screen has the logo at the top left and a **•••** menu at the top right: **Today**, **Done history**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the pile, to pick today's tasks, from anywhere. On a phone, Back returns to Today.
 
 ## The first screen: pick today's tasks
 
-The first time you open Doable each day: *Hello, welcome to your day*, the date, and **Pick today's tasks** above your To do pile.
+The first time you open Doable each day: *Hello, welcome to your day*, the date, and **Pick today's tasks** above your To do pile. The pile has the cards dated for today and anything left from yesterday on top, then the rest of your To do cards.
 
 - The top card of the pile is showing, with the pile fanned out underneath. **Today** adds it to today's list and brings up the next card.
 - **Not today** puts it straight back at the bottom of the To do pile.
 - The **calendar** button in the card's top right corner gives it a date (tomorrow at the earliest). It's put away until then, and that day it's back on top of your To do pile, marked with its date.
 - You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.
 - At the end of the pile, or with **Today** in the ••• menu, you go to the Today screen.
-- Once you've picked a card for today, Doable opens straight on your Today list for the rest of the day, even if you close it part-way through the pile. (If you open it and pick nothing, it shows the pile again next time.) To pick more, tap the **To do** tile.
-- **If the pile is empty,** tap **+ Add a card**. A sheet with the writing box slides up; each card you add goes on the pile, ready to pick.
+- Once you've picked a card for today, Doable opens straight on your Today list for the rest of the day, even if you close it part-way through the pile. (If you open it and pick nothing, it shows the pile again next time.) To come back and pick more, tap the logo or **To do · Organise**.
+- **If the pile is empty,** a card says *Yay, no tasks!*, with **Go to Today** and **+ Add a card** (a blank card that goes on the pile, ready to pick).
 
 ## The Today screen
 
 - The date, then two tiles:
-  - **To do,** with how many cards are in the pile. Tap it to pick from the pile again.
-  - **Done,** with how many you've done today (0 if none yet). Tap it for Done history.
+  - **To do · Organise,** with how many cards are in the pile. Tap it to go back to the pile and pick more.
+  - **Done · History,** with how many you've done today (0 if none yet). Tap it for Done history.
 - **Today:** the cards you picked. Tap the circle on the right to tick a card off: it flies onto the Done tile, with **Undo** for a few seconds.
 - **When there's nothing left for today,** the rest of your To do pile is there instead, to pick from with **Not today** and **Today** (Not today goes round the pile). Once you've completed everything you picked, it says *Well done! You've completed all your tasks. Add more?* above the pile.
-- At the bottom, **Add a card**: type and tap **+** (or press Enter), or tap the microphone and say it. New cards go on the To do pile; the note that pops up has **Do today** if it's for today.
+- At the bottom, **+ Add a card** opens a blank card: type what needs doing (or tap the microphone and say it), add any details, and tap **Add to today**. It goes on today's list. To do it another day, tap the **calendar** button in the corner first: the button becomes **Add for** that day, and the card is put away until then (that day it's back on top of your To do pile).
 
 **A card's sheet.** Tap anywhere on a card in Today (except its circle) and its sheet slides up:
 - **×** at the top left closes it; the **calendar** button at the top right holds the card until a date, or changes its date (a × beside a date takes it off);

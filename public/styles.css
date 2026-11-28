@@ -39,7 +39,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 /* ------------------------------------------------------------ type roles */
 .hello, .today-title, .page-title { font: 700 32px/38px var(--display); letter-spacing: -.015em; }                         /* page title */
 .pick-title, .empty h2, .cal-nav h2, .day-head, .up-sheet h2 { font: 600 20px/26px var(--display); }                        /* subheading */
-.card-text .t, .done-head .t, .composer textarea, .ghost-new { font: 600 18px/24px var(--display); }                          /* a task on a card */
+.card-text .t, .done-head .t { font: 600 18px/24px var(--display); }                          /* a task on a card */
 .btn, .link, .stamp, .tile-label, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
 .date-line { display: inline-block; justify-self: start; align-self: flex-start; padding: 6px 16px; border-radius: 999px; background: var(--mint);
   font: 400 16px/24px var(--text); color: var(--ink); }
@@ -49,6 +49,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 
 /* ------------------------------------------------------------ the logo: the forest tick box and "doable", always lowercase */
 .logo { display: flex; align-items: center; gap: 8px; color: var(--forest); }
+.logo-btn { padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
 .logo-mark svg { width: 30px; height: 30px; }
 .wordmark { font: 700 30px/1 var(--logo); letter-spacing: -.025em; color: var(--forest); padding-bottom: 2px; }
 
@@ -114,12 +115,10 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 max(22px, env(safe-area-inset-bottom)); }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
-.empty-pile { position: relative; display: grid; place-items: center; width: min(100%, 300px); aspect-ratio: 1 / .9; border: 2px dashed var(--border); border-radius: 20px; color: var(--control); }
-.empty-pile svg { width: 76px; height: 76px; stroke-width: 1.6; }
-.empty-pile::before, .empty-pile::after { content: ''; position: absolute; left: 12px; right: 12px; height: 12px; border: 2px dashed var(--border); border-top: 0; border-radius: 0 0 16px 16px; }
-.empty-pile::before { bottom: -14px; }
-.empty-pile::after { bottom: -26px; left: 24px; right: 24px; }
-.add-card { min-width: min(100%, 300px); min-height: 60px; font-size: 18px; }
+/* nothing in the pile: a card that says so */
+.yay-card { align-items: center; cursor: default; }
+.yay-card p { margin: 0; color: var(--forest); }
+.add-card { padding-left: 14px; padding-right: 14px; white-space: nowrap; }
 
 /* ------------------------------------------------------------ Today */
 .home .date-line { margin-top: 18px; }
@@ -129,7 +128,9 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .tile:hover { transform: translateY(-2px); }
 .tile-done { background: var(--mint); box-shadow: 0 0 0 1px var(--mint); }
 .tile-icon svg { width: 24px; height: 24px; }
-.tile-label { flex: 1; text-align: left; }
+.tile-text { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left; }
+.tile-action { display: inline-flex; align-items: center; gap: 1px; font: 500 13px/18px var(--text); color: var(--forest); }
+.tile-action svg { width: 14px; height: 14px; stroke-width: 2.4; }
 .tile b { font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
 .today-title { margin: 30px 0 14px; }
 .today { display: flex; flex-direction: column; gap: 14px; }
@@ -165,25 +166,22 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .empty p { max-width: 34ch; }
 
 /* writing a card: one box, with the microphone and + inside */
-.composer { position: sticky; z-index: 1; bottom: 0; margin-top: auto; padding: 16px 0 max(16px, env(safe-area-inset-bottom));
+/* Today: Add a card, at the bottom */
+.add-bar { position: sticky; z-index: 1; bottom: 0; margin-top: auto; padding: 16px 0 max(16px, env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, rgba(247, 248, 244, 0), var(--warm-white) 26px); }
-.field-wrap { display: flex; align-items: flex-end; gap: 4px; min-height: 60px; padding: 6px 6px 6px 0; border-radius: 16px; background: var(--paper);
-  box-shadow: 0 0 0 1px var(--border), var(--shadow); }
-.field-wrap:focus-within { box-shadow: 0 0 0 1.5px var(--control), var(--shadow); }
-.composer textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 136px; padding: 12px 4px 12px 18px; border: 0; outline: none; resize: none; background: none;
-  font-weight: 400; font-size: 17px; }
-.composer textarea::placeholder { color: var(--muted); }
+.add-btn { width: 100%; min-height: 58px; font-size: 17px; }
+.add-btn svg { width: 22px; height: 22px; stroke-width: 2.4; }
+/* the blank card: the microphone at its bottom right */
+.new-card { position: relative; align-items: flex-end; gap: 8px; }
+.new-card .sheet-name { min-height: 84px; }
+.new-card .mic { flex: none; }
+.new-card.listening .mic { background: var(--forest); color: var(--white); animation: listening 1.4s ease-out infinite; }
 .mic { flex: none; display: grid; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); }
 .mic:hover { background: var(--mint); color: var(--ink); }
-.composer.listening .mic { background: var(--forest); color: var(--white); animation: listening 1.4s ease-out infinite; }
 @keyframes listening { 0% { box-shadow: 0 0 0 0 rgba(11, 56, 41, .4); } 100% { box-shadow: 0 0 0 12px rgba(11, 56, 41, 0); } }
-.send { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: var(--forest); color: var(--white); }
-.send svg { width: 26px; height: 26px; stroke-width: 2.4; }
-.send:active { transform: scale(.96); }
 
 /* a card on its way to a pile */
 .ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; transform-origin: center; }
-.ghost-new { display: flex; align-items: center; padding: 16px 18px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 /* ------------------------------------------------------------ sheets that slide up from the bottom */
 dialog { max-width: 100vw; max-height: 100dvh; padding: 0; border: 0; background: none; color: inherit; }

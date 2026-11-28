@@ -9,6 +9,7 @@ const toastEl = document.getElementById('toast');
 const NAMES = { todo: 'To-Do’s', today: 'To-Day’s', done: 'Ta-Dah’s' };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // talking a card in, where the browser can
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const mouse = matchMedia('(pointer: fine)');   // a mouse or trackpad, not a finger
 
 const cards = new Map();                     // every card we know about, by id: all those not done yet, and the done ones loaded so far
 const state = { email: null, doneCount: 0, doneToday: 0, loadedOn: null, sortedOn: null, hasPassword: true };
@@ -681,6 +682,22 @@ function openPicker(input) {
   input.min = dateKey(addDays(1));
   try { input.showPicker(); } catch { input.focus(); input.click(); }
 }
+// The date field behind a calendar button. It's invisible and sits on top of the button, so a tap on a phone lands on it
+// and opens the phone's own date picker (an iPhone won't open one from code); with a mouse, a click opens it with
+// showPicker. Phones ignore min, so a day before tomorrow is turned away.
+function dateInput(value, onPick) {
+  const input = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true', min: dateKey(addDays(1)) });
+  input.value = value || '';
+  input.addEventListener('click', () => { if (mouse.matches) openPicker(input); });
+  input.addEventListener('change', () => {
+    const v = input.value;
+    if (!v || v === (value || '')) return;
+    if (v <= dateKey()) { input.value = value || ''; toast('Pick tomorrow or later'); return; }
+    value = v;
+    onPick(v);
+  });
+  return input;
+}
 
 // ------------------------------------------------------------------ popups
 function modal(cls, ...content) {
@@ -723,8 +740,7 @@ function openNewCard(to = 'today', added) {
   const add = h('button', { class: 'btn primary', type: 'submit' }, plain);
 
   // the date button: a calendar icon, or the date it's set aside until (with a × to take it off)
-  const input = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
-  input.addEventListener('change', () => { if (input.value) setDue(input.value); });
+  const input = dateInput(null, v => setDue(v));
   const corner = h('span', { class: 'date-corner' });
   function setDue(v) {
     due = v || null; input.value = due || '';
@@ -808,9 +824,7 @@ const saveCard = (c, body) => save(c, body);
 // The date button at the top right of a card's sheet: a calendar icon, or the date the card's held until (with a × to take
 // it off). Picking a date holds the card until then; that day it's back on the To do pile.
 function dateButton(c, closeSheet) {
-  const input = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
-  input.value = c.due_on || '';
-  input.addEventListener('change', () => { if (input.value && input.value !== c.due_on) { closeSheet(); setDate(c, input.value); } });
+  const input = dateInput(c.due_on, v => { closeSheet(); setDate(c, v); });
   const btn = h('button', { class: `date-btn${c.due_on ? ' set' : ''}`, type: 'button', onclick: () => openPicker(input),
     'aria-label': c.due_on ? `Date: ${dayName(c.due_on)}. Change it` : 'Add a date' },
     h('span', { html: ICON.cal }), c.due_on ? h('span', {}, shortDay(c.due_on)) : '');

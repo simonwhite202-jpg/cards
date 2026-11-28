@@ -256,11 +256,14 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 .date-btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; min-width: 46px; justify-content: center; padding: 0 12px; border: 0; border-radius: 14px;
   background: var(--sage); color: var(--forest); font: 600 15px/20px var(--text); }
 .date-btn svg { width: 24px; height: 24px; }
-.date-btn:hover { box-shadow: inset 0 0 0 1.5px var(--forest); }
+.date-btn:hover, .picker:hover .date-btn { box-shadow: inset 0 0 0 1.5px var(--forest); }
 .date-clear { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); }
 .date-clear svg { width: 18px; height: 18px; }
 .picker { position: relative; display: inline-flex; }
-.picker input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* the date field: invisible, on top of the button, and the size of it, so a tap on a phone opens the phone's date picker
+   (16px so an iPhone doesn't zoom in) */
+.picker input { position: absolute; z-index: 1; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0;
+  opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; }
 /* the card in a popup: the name on the top lines, the details on the lines below it, all on the one card */
 .name-box { padding: 18px 24px 14px; border-radius: 16px; background: var(--grain), var(--paper); }
 /* the editor's name and details, written on ruled paper: the lines move with the words */

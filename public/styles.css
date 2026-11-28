@@ -48,7 +48,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 
 /* ------------------------------------------------------------ type roles */
 .hello, .today-title, .page-title { font: 700 32px/38px var(--display); letter-spacing: -.015em; }                         /* page title */
-.pick-title, .empty h2, .cal-nav h2, .day-head, .up-sheet h2 { font: 600 20px/26px var(--display); }                        /* subheading */
+.pick-title, .empty h2, .cal-nav h2, .day-head, .pop h2 { font: 600 20px/26px var(--display); }                        /* subheading */
 .card-text .t, .done-head .t { font: 600 18px/24px var(--display); }                          /* a task on a card */
 .btn, .link, .stamp, .tile-label, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
 .date-line { display: inline-block; justify-self: start; align-self: flex-start; padding: 6px 14px; border-radius: 999px; background: var(--sage);
@@ -103,8 +103,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 
 /* ------------------------------------------------------------ the first screen: pick today's tasks */
 .pick-screen { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.hello { margin-top: 30px; max-width: 13ch; }
-.pick-screen .date-line { align-self: center; margin-top: 12px; }
+.hello { margin-top: 26px; max-width: 14ch; }
+.pick-view .hello { font-size: 28px; line-height: 34px; }
 .nb { white-space: nowrap; }
 .pick-title { margin-top: 26px; }
 .stage, .sort-controls { align-self: stretch; }
@@ -138,6 +138,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .stamp.yes { color: var(--forest); opacity: var(--yes, 0); rotate: 8deg; }
 .stamp.no { color: var(--muted); opacity: var(--no, 0); rotate: -8deg; }
 .sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 max(22px, env(safe-area-inset-bottom)); }
+/* on the pile screen, Not today and Today stay in reach at the bottom, even on a short screen */
+.pick-view .sort-controls { position: sticky; bottom: 0; z-index: 3; padding-top: 16px; background: linear-gradient(to bottom, transparent, var(--warm-white) 16px); }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */
@@ -171,10 +173,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* To-Day's as cards: the top one, with Done underneath */
 .today-stage.stage { flex: none; min-height: 0; padding: 2px 0 30px; }
 .today-top { cursor: pointer; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
-.today-controls { display: flex; justify-content: center; }
-.done-btn { min-width: min(100%, 260px); min-height: 58px; font-size: 17px; gap: 9px; transition: background .2s; }
-.done-btn svg { width: 22px; height: 22px; stroke-width: 2.2; }
-.done-btn.on { background: var(--leaf); }
+.today-hint { margin: 0; text-align: center; color: var(--muted); font: 400 14px/20px var(--text); }
 .today { display: flex; flex-direction: column; gap: 16px; }
 /* nothing (left) on To-Day's: Ta-Dah!, and Yes to pick more from the pile */
 .more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 0 10px; text-align: center; }
@@ -194,19 +193,6 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .today-card:hover { box-shadow: 0 0 0 1px var(--control); }
 .card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none;
   text-align: left; overflow-wrap: anywhere; }
-/* Complete: on each of To-Day's rows, a borderless leaf-green action (an empty square and the word, one 44px target).
-   Tapped, the square ticks, it says Ta-Dah! in leaf green, and the card goes to the Ta-Dah's. */
-.tick { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px 0 10px; border: 0; border-radius: var(--r);
-  background: transparent; color: var(--leaf); font: 600 15px/1 var(--text); white-space: nowrap; transition: background .2s, color .2s, transform .1s; }
-@media (hover: hover) { .tick:hover { background: var(--sage); } }
-.tick:focus-visible { background: var(--sage); }
-.tick:active { transform: scale(.96); }
-.tick-mark { display: inline-grid; }
-.tick svg { width: 20px; height: 20px; stroke-width: 2.2; }
-.tick .tk, .done-btn .tk { stroke-width: 2.6; stroke-dasharray: 13; stroke-dashoffset: 13; transition: stroke-dashoffset .25s ease-out .05s; }
-.tick.on, .tick.on:hover { background: var(--leaf); color: var(--on-fill); }
-.tick.on .tk, .done-btn.on .tk { stroke-dashoffset: 0; }
-@media (prefers-reduced-motion: reduce) { .tick .tk, .done-btn .tk { transition: none; } }
 
 /* a card's date, and a mark when it has details */
 .extras { display: flex; align-items: center; gap: 8px; }
@@ -224,7 +210,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* writing a card: one box, with the microphone and + inside */
 /* Today: Add a card, at the bottom */
 .add-bar { position: sticky; z-index: 1; bottom: 0; margin-top: auto; padding: 24px 0 max(16px, env(safe-area-inset-bottom));
-  background: linear-gradient(to bottom, rgba(247, 245, 238, 0), var(--warm-white) 26px); }
+  background: linear-gradient(to bottom, transparent, var(--warm-white) 26px); }
 .add-btn { width: 100%; min-height: 58px; font-size: 17px; }
 .add-btn svg { width: 22px; height: 22px; stroke-width: 2.4; }
 /* the blank card: the microphone at its bottom right */
@@ -242,13 +228,14 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* ------------------------------------------------------------ sheets that slide up from the bottom */
 dialog { max-width: 100vw; max-height: 100dvh; padding: 0; border: 0; background: none; color: inherit; }
 dialog::backdrop { background: rgba(16, 43, 33, .38); }
-dialog.up-sheet { position: fixed; inset: auto 0 0; width: min(100%, 560px); max-height: 92dvh; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain;
-  padding: 8px 20px max(22px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--warm-white); box-shadow: var(--shadow-lift);
-  animation: up .26s cubic-bezier(.2, .8, .2, 1); }
-.grip { width: 44px; height: 5px; margin: 4px auto 14px; border-radius: 3px; background: var(--border); }
-.up-sheet h2 { margin: 6px 0 16px; }
-.up-sheet .hint { margin: -8px 0 14px; color: var(--muted); }
-@keyframes up { from { transform: translateY(100%); } }
+/* popups: a rounded panel in the middle of the screen */
+dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-height: min(100dvh - 32px, 860px); margin: auto; overflow-y: auto;
+  overscroll-behavior: contain; padding: 18px 20px 22px; border-radius: 28px; background: var(--warm-white); box-shadow: var(--shadow-lift);
+  animation: pop-in .2s cubic-bezier(.2, .8, .2, 1); }
+.pop h2 { margin: 6px 0 16px; }
+.pop .hint { margin: -8px 0 14px; color: var(--muted); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { dialog.pop { animation: none; } }
 /* a card's sheet */
 .sheet-top { display: flex; align-items: center; justify-content: space-between; margin: -2px -6px 14px; }
 .date-corner { display: inline-flex; align-items: center; gap: 4px; }
@@ -269,7 +256,8 @@ dialog.up-sheet { position: fixed; inset: auto 0 0; width: min(100%, 560px); max
 .sheet-details { display: block; width: 100%; min-height: 128px; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; color: var(--ink);
   font: 400 16px/32px var(--text); background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px) local; }
 .sheet-name::placeholder, .sheet-details::placeholder { color: var(--muted); }
-.card-sheet .actions { margin-top: 22px; grid-template-columns: 1fr 1.3fr; }
+.card-sheet .actions { margin-top: 22px; grid-template-columns: auto 1fr; }
+.card-sheet .actions .btn { white-space: nowrap; }
 .card-sheet .actions .btn { min-height: 58px; }
 /* Not today: Back to To do, Pick a date */
 .card-sheet .throw { display: block; margin: 8px auto 0; }
@@ -279,7 +267,7 @@ dialog.up-sheet { position: fixed; inset: auto 0 0; width: min(100%, 560px); max
 .password-form .actions { margin-top: 6px; }
 
 /* ------------------------------------------------------------ Done history */
-.page-title { margin: 22px 0 16px; }
+.page-title { margin: 32px 0 16px; }
 .search-wrap { position: relative; display: flex; align-items: center; }
 .search-wrap .glass { position: absolute; left: 15px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search-wrap .glass svg { width: 22px; height: 22px; }

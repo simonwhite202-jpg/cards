@@ -104,8 +104,8 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .card-date .date-btn { height: 42px; min-width: 42px; padding: 0 10px; }
 .sort-card.dragging .card-date { opacity: 0; }
 /* the cards underneath fan out a little, like a real pile */
-/* the pile: cards 3:2 landscape, about 70% of the width (never narrower than 250px, unless the screen is) */
-.pile-stack, .stage > .yay-card { width: 70%; min-width: min(100%, 250px); }
+/* the pile: cards 3:2 landscape, about 80% of the width (never narrower than 250px, unless the screen is) */
+.pile-stack, .stage > .yay-card { width: 80%; min-width: min(100%, 250px); }
 .pile-stack { position: relative; }
 .pile-stack .sort-card { position: relative; z-index: 1; }
 .under { position: absolute; inset: 0; }

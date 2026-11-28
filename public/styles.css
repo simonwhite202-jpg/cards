@@ -119,6 +119,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .sort-card::after { content: ''; position: absolute; inset: 64px 24px 18px; pointer-events: none;
   background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px); }
 .sort-card.dragging { cursor: grabbing; }
+.cover-card { cursor: pointer; }
+.cover-card p { color: var(--forest); }
 .sort-card p { position: relative; z-index: 1; margin: 0; font: 600 26px/32px var(--display); letter-spacing: -.005em; overflow-wrap: break-word; }
 .sort-card .extras { position: absolute; top: 24px; left: 24px; }
 /* the cards underneath fan out a little, like a real pile */
@@ -136,7 +138,6 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 max(22px, env(safe-area-inset-bottom)); }
 /* the pile screen: the pile (Not today and Today are in the card's popup), or the list */
 .pick-view .stage { flex: none; }
-.pick-screen .todo-list { align-self: stretch; text-align: left; }
 /* on a pile's top card: Tap to start */
 .card-hint { position: absolute; z-index: 1; top: 22px; right: 24px; color: var(--muted); font: 500 13px/18px var(--text); pointer-events: none; }
 .sort-card.dragging .card-hint { opacity: 0; }
@@ -165,7 +166,10 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .tile-action svg { width: 14px; height: 14px; stroke-width: 2.4; }
 /* To-Day's heading, and the Cards / List switch */
 .today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 34px 0 18px; }
-.today-title, .todo-title { margin: 0; }
+.today-title, .todo-title { margin: 0; white-space: nowrap; }
+.view-toggle button { white-space: nowrap; }
+@media (max-width: 400px) { .today-head .today-title { font-size: 28px; } .view-toggle button { gap: 5px; padding: 0 9px; font-size: 13px; } }
+@media (max-width: 360px) { .view-toggle .vt-label { display: none; } .view-toggle button { padding: 0 11px; } }   /* the smallest phones: just the icons */
 /* the pile screen: the greeting (or Pick today's To-Do's) under the title */
 .pick-sub { margin: -8px 0 4px; color: var(--muted); font: 400 16px/22px var(--text); }
 .view-toggle { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--sage); }

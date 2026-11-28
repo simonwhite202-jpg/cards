@@ -31,7 +31,7 @@ The first time you open Doable each day: *Morning! Let's make today doable.* (or
 - The date, then two tiles:
   - **To-Do’s · Pick more,** with how many cards are in the pile. Tap it to go back to the pile and pick more.
   - **Ta-Dah’s · Look back,** with how many you’ve done today (0 if none yet). Tap it to look back at your Ta-Dah’s.
-- **To-Day’s:** the cards you picked. Tap **Tick off** (the button with the empty box) when you’ve done one: the box gets its tick, the button turns leaf green and says *Ta-Dah!*, then the card leaves the list and flies onto the Ta-Dah’s tile, with **Undo** for a few seconds.
+- **To-Day’s:** the cards you picked. Tap **Tick off** (an empty box and the words, on the right; on a computer it shows as a button when you point at it) when you’ve done one: the box gets its tick, the button turns leaf green and says *Ta-Dah!*, then the card leaves the list and flies onto the Ta-Dah’s tile, with **Undo** for a few seconds.
 - **When there's nothing left for today,** the rest of the pile is there instead, to pick from with **Not today** and **Today** (Not today goes round the pile). Once you've done everything you picked, it says *Ta-Dah! All done. Fancy a few more?* above the pile (or, with nothing left in the pile, just the *Yay, no To-Do’s!* card).
 - At the bottom, **+ Add a card** opens a blank card: type what needs doing (or tap the microphone and say it), add any details, and tap **Add to To-Day’s**. It goes on today’s list. To do it another day, tap the **calendar** button in the corner first: the button becomes **Save for** that day, and the card is put away until then.
 

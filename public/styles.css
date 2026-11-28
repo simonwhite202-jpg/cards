@@ -142,17 +142,20 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .well-done { margin: -4px 0 14px; text-align: center; }
 .well-done h2 { font: 700 24px/30px var(--display); color: var(--forest); }
 .well-done .hint { margin-top: 4px; font-size: 16px; }
-.today-card { display: flex; align-items: center; gap: 8px; min-height: 76px; padding: 18px 10px 14px 20px; cursor: pointer; transition: box-shadow .15s; }
+.today-card { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 18px 14px 14px 20px; cursor: pointer; transition: box-shadow .15s; }
 .today-card:hover { box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); }
 .card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none;
   text-align: left; overflow-wrap: anywhere; }
-/* tick circles, on the right; forest when ticked */
-.tick { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: transparent; }
-.tick span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.8px solid var(--control); background: var(--paper);
-  transition: background .2s, border-color .2s, color .2s; }
-.tick svg { width: 18px; height: 18px; stroke-width: 2.8; }
-.tick:hover span { border-color: var(--forest); color: var(--forest); }
-.tick.on span { background: var(--forest); border-color: var(--forest); color: var(--white); }
+/* Ta-Dah: the button on each of today’s cards; forest when ticked */
+.tick { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--forest); color: var(--forest); font: 600 15px/1 var(--text); white-space: nowrap;
+  transition: background .15s, color .15s, transform .1s; }
+.tick:hover { background: var(--sage); }
+.tick:active { transform: scale(.96); }
+.tick-mark { display: none; }
+.tick svg { width: 16px; height: 16px; stroke-width: 2.8; }
+.tick.on { background: var(--forest); color: var(--white); }
+.tick.on .tick-mark { display: inline-grid; }
 
 /* a card's date, and a mark when it has details */
 .extras { display: flex; align-items: center; gap: 8px; }

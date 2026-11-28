@@ -421,8 +421,10 @@ function paint() {
 }
 
 function todayCard(c) {
-  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but the tick
-  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) }, h('span', { html: ICON.check }));
+  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but Ta-Dah
+  // Ta-Dah: tick it off (it fills in with a tick, then flies onto the Ta-Dah’s tile)
+  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Ta-Dah: ${c.text}`, onclick: () => finish(c, el, tick) },
+    h('span', { class: 'tick-mark', html: ICON.check }), 'Ta-Dah');
   el.append(h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)), tick);
   return el;
 }

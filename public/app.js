@@ -266,16 +266,12 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     onShow?.(!!next);
     if (!next) { current = null; return onEmpty(stage, controls); }
     if (current && current.c === next && current.key === keyOf(next)) return;
-    const when = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
-    when.addEventListener('change', () => { if (when.value && current?.c === next) decide('date', when.value); });
-    // tap the card to open it (a swipe isn't a tap; nor is its calendar button)
+    // tap the card to open it (a swipe isn't a tap); its date is set in there
     const open = () => { if (!busy) openCard(next, api); };
     const el = h('div', { class: 'card sort-card', role: 'button', tabindex: '0', 'aria-label': `${next.text}. Open it`,
-      onclick: e => { if (moved || e.target.closest('.card-date')) { moved = false; return; } open(); },
+      onclick: () => { if (moved) { moved = false; return; } open(); },
       onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); open(); } } },
       h('p', {}, next.text), extras(next),
-      h('span', { class: 'picker card-date' }, h('button', { class: 'date-btn', type: 'button', 'aria-label': 'Add a date', html: ICON.cal,
-        onclick: () => openPicker(when) }), when),
       h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
     // the cards underneath are the top card's size, fanned out behind it
     stage.replaceChildren(h('div', { class: 'pile-stack' },
@@ -287,7 +283,7 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     if (!controls.querySelector('.pick-hint')) controls.replaceChildren(h('p', { class: 'pick-hint' }, 'Tap the card to start'));
   }
 
-  async function decide(kind, date) {
+  async function decide(kind) {
     if (busy || !current) return;
     busy = true;
     const { c, el } = current, dir = { today: 1, later: -1 }[kind] || 0;
@@ -301,14 +297,13 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     busy = false; current = null;
     if (kind === 'today') { picked++; move(c, 'today'); markSorted(); }  // today's tasks are chosen: from now on, open on Today
     else if (kind === 'later') move(c, 'todo', { to: 'bottom' });        // to the bottom of the pile, like a real card
-    else if (kind === 'date') setDate(c, date);                          // held until then
     show();
   }
 
   // swipe right for Today; left for Not today
   function drag(el) {
     let x0 = null, dx = 0;
-    el.addEventListener('pointerdown', e => { if (e.button || busy || e.target.closest('.card-date')) return; x0 = e.clientX; dx = 0; moved = false; el.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
+    el.addEventListener('pointerdown', e => { if (e.button || busy) return; x0 = e.clientX; dx = 0; moved = false; el.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
     el.addEventListener('pointermove', e => {
       if (x0 == null) return;
       dx = e.clientX - x0;

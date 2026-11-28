@@ -121,10 +121,6 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .sort-card.dragging { cursor: grabbing; }
 .sort-card p { position: relative; z-index: 1; margin: 0; font: 600 26px/32px var(--display); letter-spacing: -.005em; overflow-wrap: break-word; }
 .sort-card .extras { position: absolute; top: 24px; left: 24px; }
-/* the date button in the card's top right corner: hold it until a date */
-.sort-card .card-date { position: absolute; top: 14px; right: 14px; z-index: 1; }
-.card-date .date-btn { height: 42px; min-width: 42px; padding: 0 10px; }
-.sort-card.dragging .card-date { opacity: 0; }
 /* the cards underneath fan out a little, like a real pile */
 /* the pile: cards 3:2 landscape, about 80% of the width (never narrower than 250px, unless the screen is) */
 .pile-stack, .stage > .yay-card { width: 80%; min-width: min(100%, 250px); }

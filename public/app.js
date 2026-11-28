@@ -273,7 +273,7 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     const el = h('div', { class: 'card sort-card', role: 'button', tabindex: '0', 'data-next': next.text, 'aria-label': `${next.text}. Open it`,
       onclick: () => { if (moved) { moved = false; return; } open(); },
       onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); open(); } } },
-      h('p', {}, next.text), extras(next), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'),
+      cardWords(next), dateMark(next), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'),
       h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
     // the cards underneath are the top card's size, fanned out behind it
     stage.replaceChildren(h('div', { class: 'pile-stack' },
@@ -347,15 +347,16 @@ function welcome() {
       : 'Your To-Do’s pile is empty. Tap Add a card below for anything that needs doing.'));
 }
 
-// A picker card's words sit on its writing lines (32px apart, from below the calendar button), in the middle rows of the
-// card. A long task makes the card taller rather than its words smaller.
+// A pile card: the task's name on the top writing line, its details on the lines underneath. A long name makes the card
+// taller rather than its words smaller; the details get the lines left on the 3:2 card (at least two), then trail off.
+const cardWords = c => [h('p', {}, c.text), c.notes ? h('div', { class: 'card-details' }, c.notes) : ''];
+const dateMark = c => c.due_on ? h('span', { class: 'extras' }, chip(c)) : '';   // the details are on the card, so no details mark
 const LINE = 32, RULED_TOP = 64, RULED_BOTTOM = 18;
 function rule(card) {
-  const p = card?.querySelector(':scope > p');
-  if (!p || !card.isConnected) return;
-  p.style.marginTop = '0px';
-  const rows = Math.floor((card.clientHeight - RULED_TOP - RULED_BOTTOM) / LINE), lines = Math.round(p.offsetHeight / LINE);
-  p.style.marginTop = `${Math.max(0, Math.floor((rows - lines) / 2)) * LINE}px`;
+  const p = card?.querySelector(':scope > p'), details = card?.querySelector(':scope > .card-details');
+  if (!p || !details || !card.isConnected) return;
+  const rows = Math.floor((card.offsetWidth / 1.5 - RULED_TOP - RULED_BOTTOM) / LINE), lines = Math.round(p.offsetHeight / LINE);
+  details.style.webkitLineClamp = details.style.lineClamp = String(Math.max(2, rows - lines));
 }
 const rulePile = () => requestAnimationFrame(() => document.querySelectorAll('.pile-stack .sort-card').forEach(rule));
 addEventListener('resize', rulePile);
@@ -528,7 +529,7 @@ function showTop(today) {
   const el = h('div', { class: 'card sort-card today-top', role: 'button', tabindex: '0', 'aria-label': `${top.text}. Open it`,
     onclick: () => { if (moved) { moved = false; return; } openCard(top); },
     onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); openCard(top); } } },
-    h('p', {}, top.text), extras(top), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'),
+    cardWords(top), dateMark(top), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'),
     h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Ta-Dah!'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
   home.top = { c: top, el };
   // pull it right: done; left: back in the To-Do's
@@ -708,10 +709,11 @@ function openNewCard(to = 'today', added) {
   const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight}px`; };
   field.addEventListener('input', grow);
   field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
-  const box = h('div', { class: 'card name-box new-card' }, field);
-  const mic = SR && h('button', { class: 'mic', type: 'button', 'aria-label': 'Say it', html: ICON.mic, onclick: () => dictate(field, mic, box, grow) });
-  if (mic) box.append(mic);
+  const nameRow = h('div', { class: 'name-row' }, field);
   const details = h('textarea', { class: 'sheet-details', rows: 4, maxlength: 5000, 'aria-label': 'Details', placeholder: 'Add details' });
+  const box = h('div', { class: 'card name-box new-card' }, nameRow, details);   // one card: the name on top, the details below
+  const mic = SR && h('button', { class: 'mic', type: 'button', 'aria-label': 'Say it', html: ICON.mic, onclick: () => dictate(field, mic, box, grow) });
+  if (mic) nameRow.append(mic);
   details.addEventListener('input', () => { details.style.height = 'auto'; details.style.height = `${Math.max(details.scrollHeight, 96)}px`; });
   const add = h('button', { class: 'btn primary', type: 'submit' }, plain);
 
@@ -747,7 +749,7 @@ function openNewCard(to = 'today', added) {
       busy = false; add.disabled = false;
       if (!err.quiet) toast(err.message);
     }
-  } }, h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box, h('div', { class: 'details-box' }, details),
+  } }, h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box,
     h('div', { class: 'actions' }, add));
   const d = upSheet('card-sheet new-card-sheet', form);
   field.focus();
@@ -773,7 +775,7 @@ function openCard(c, pick) {
   }[c.pile];
   const d = upSheet('card-sheet',
     h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), c.pile !== 'done' && dateButton(c, () => d.close())),
-    h('div', { class: 'card name-box' }, field), h('div', { class: 'details-box' }, notes.el),
+    h('div', { class: 'card name-box' }, field, notes.el),        // one card: the name on top, the details below
     h('div', { class: 'actions' }, actions),
     c.pile !== 'done' && h('button', { class: 'btn quiet throw', type: 'button', onclick: () => { d.close(); throwAway(c); pick?.reopen(); } }, 'Bin it'));
   d.addEventListener('close', () => { rename(c, field.value); notes.save(); });

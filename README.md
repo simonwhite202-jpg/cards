@@ -23,7 +23,7 @@ Doable talks like a cheerful friend with a pile of cards: playful in the moments
 The pile screen is laid out like To-Day’s: the **To-Do’s** title on the left, a greeting under it the first time each day (*Morning! Let’s make today doable.*), the pile, and **+ Add a card** at the bottom (it goes on top of your To-Do’s). The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
 
 - The top card of the pile shows its to-do, with *Tap to start* in its corner. **Swipe it** right for **Today** or left for **Not today** (on a computer, the → and ← keys). Or **tap it** and it opens in the same popup as on To-Day’s: its name and details to edit, its date, and three choices, **Not today**, **Today** and a small **Bin it** (with Undo). Choose one and the popup shows the next card, so you can go through the pile there; × closes it.
-- Up to two paper edges sit behind the top card. It looks like a real index card: warm matte paper with a fine border and the faintest grain, a coral rule along the top, and pale writing lines that the to-do sits on. It’s 3:2 and about 80% of the screen’s width; a long to-do wraps onto more lines and the card grows to fit. **Today** adds it to today's list and brings up the next card (in the popup, or straight from the pile with a swipe).
+- Up to two paper edges sit behind the top card. It looks like a real index card: warm matte paper with a fine border and the faintest grain, a coral rule along the top, and pale writing lines. The to-do’s name sits on the top line, with its details on the lines underneath, smaller and softer (as many lines as fit; then they trail off with …). It’s 3:2 and about 80% of the screen’s width; a long name wraps onto more lines and the card grows to fit. **Today** adds it to today's list and brings up the next card (in the popup, or straight from the pile with a swipe).
 - **Not today** puts it straight back at the bottom of the pile.
 - To give a card a date, open it and tap the **calendar** button in the popup (tomorrow at the earliest): *See you Tuesday! It’ll pop back into your To-Do’s then.* That day it’s back on top of the pile, marked with its date.
 - At the end of the pile (*That's the lot!*), or with **To-Day’s** in the ••• menu, you go to your To-Day’s.
@@ -33,18 +33,18 @@ The pile screen is laid out like To-Day’s: the **To-Do’s** title on the left
 ## To-Day’s
 
 - The header and the three tiles, as on every main screen (tapping **To-Day’s** here goes back to one card at a time).
-- **To-Day’s, one card at a time** (so a list never gets the chance to overwhelm you): just the top card of today’s pile, with the rest fanned out behind it, and *Tap to start* on it. **Pull it right** when it’s done (*Ta-Dah!*, with **Undo** for a few seconds), or **pull it left** to put it back in your To-Do’s; the next card comes up. On a computer, the → and ← keys do the same. Or tap it to open it, and use **Mark as complete** or **Not today** there.
+- **To-Day’s, one card at a time** (so a list never gets the chance to overwhelm you): just the top card of today’s pile (its name on top, its details below), with the rest fanned out behind it, and *Tap to start* on it. **Pull it right** when it’s done (*Ta-Dah!*, with **Undo** for a few seconds), or **pull it left** to put it back in your To-Do’s; the next card comes up. On a computer, the → and ← keys do the same. Or tap it to open it, and use **Mark as complete** or **Not today** there.
 - **Cards / Re-order**, beside the To-Day’s heading: **Re-order** shows them all as a list (Doable remembers which you chose on that device). In the list, drag a card by its handle (the dots on the left) to put today’s cards in the order you want, or use the ↑ and ↓ keys on the handle; the cards then come up in that order. Each row is flat and compact; tap it to open it (and complete it from there), just like the top card.
 - **When everything you picked is done,** it says *Ta-Dah! All done. 4 To-Do’s still waiting. Fancy a few more?* with two choices. **Yes** takes you back to the pile, with every To-Do left. **Nah, I’m done** wraps up the day: *That’s a wrap. 3 Ta-Dah’s today. See you tomorrow.* Doable stops asking until tomorrow, unless you get back at it: pick a card for To-Day’s, add a new card, or put one back in your To-Do’s, and finishing again asks again. If you haven’t picked anything yet, it asks *Nothing on To-Day’s yet. You’ve got 4 To-Do’s waiting. Pick some for today?* (**Nah, rest day** or **Yes**). With nothing left in the pile either, it just says *Ta-Dah! All done. If you want, add more cards, or just kick back and relax for a bit!*, or, if nothing was done today, asks for cards: *A clean slate! Nothing on To-Day’s and no To-Do’s waiting. Tap Add a card below to write one down.*
 - At the bottom, **+ Add a card** opens a blank card: type what needs doing (or tap the microphone and say it), add any details, and tap **Add to To-Day’s**. It goes on today’s list. To do it another day, tap the **calendar** button in the corner first: the button becomes **Save for** that day, and the card is put away until then.
 
 **A card's popup.** Tap the top card (or any card in the list, except its handle) and it opens in a rounded popup in the middle of the screen:
 - **×** at the top left closes it; the **calendar** button at the top right gives the card a date, or changes it (a × beside a date takes it off);
-- its **name** and **details** (a number to call, what to ask, anything that helps) are editable, written on ruled paper, and save as soon as you tap away;
+- its **name** and **details** (a number to call, what to ask, anything that helps) are on the one card, the name on top and the details on the lines below; both are editable and save as soon as you tap away;
 - **Not today** (*Back in your To-Do’s*) or **Mark as complete**;
 - a small **Bin it** link at the bottom gets rid of the card (*Binned*, with Undo).
 
-A small lines icon on a card shows it has details.
+In the Re-order list and your Ta-Dah’s, a small lines icon on a card shows it has details.
 
 ## Your Ta-Dah’s
 

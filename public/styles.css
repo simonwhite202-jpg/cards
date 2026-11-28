@@ -94,17 +94,19 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .stage, .sort-controls { align-self: stretch; }
 .stage { flex: 1; display: grid; place-items: start center; min-height: 260px; padding: 24px 0 34px; }
 .stage > * { grid-area: 1 / 1; }
-.sort-card { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; width: 100%; min-height: 136px; padding: 28px 24px 22px;
+.sort-card { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; width: 100%; aspect-ratio: 3 / 2; padding: 26px 20px 18px;
   box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); text-align: left; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .sort-card::before { height: 6px; }
 .sort-card.dragging { cursor: grabbing; }
-.sort-card p { margin-right: 40px; font: 700 28px/34px var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sort-card p { flex: 0 1 auto; min-height: 0; max-width: 100%; overflow: hidden; margin-right: 36px; font: 700 26px/32px var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
 /* the date button in the card's top right corner: hold it until a date */
 .sort-card .card-date { position: absolute; top: 16px; right: 14px; }
 .card-date .date-btn { height: 42px; min-width: 42px; padding: 0 10px; }
 .sort-card.dragging .card-date { opacity: 0; }
 /* the cards underneath fan out a little, like a real pile */
-.pile-stack { position: relative; width: 100%; }
+/* the pile: cards 3:2 landscape, about 70% of the width (never narrower than 250px, unless the screen is) */
+.pile-stack, .stage > .yay-card { width: 70%; min-width: min(100%, 250px); }
+.pile-stack { position: relative; }
 .pile-stack .sort-card { position: relative; z-index: 1; }
 .under { position: absolute; inset: 0; }
 .under.u1 { transform: translate(6px, 10px) rotate(1.4deg); }
@@ -117,7 +119,7 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */
 .yay-card { align-items: center; cursor: default; }
-.yay-card p { margin: 0; color: var(--forest); }
+.yay-card p { margin: 0; color: var(--forest); text-align: center; }
 .add-card { padding-left: 14px; padding-right: 14px; white-space: nowrap; }
 
 /* ------------------------------------------------------------ Today */
@@ -134,10 +136,10 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .tile b { font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
 .today-title { margin: 30px 0 14px; }
 .today { display: flex; flex-direction: column; gap: 14px; }
-.home-pile .stage { flex: none; min-height: 0; padding: 2px 0 34px; }
+.home-pile .stage { flex: none; min-height: 0; padding: 0 0 26px; }
 .home-pile .sort-controls { padding-bottom: 8px; }
 .home-pile .hint { margin-top: -4px; text-align: center; }
-.well-done { margin: 2px 0 18px; text-align: center; }
+.well-done { margin: -4px 0 14px; text-align: center; }
 .well-done h2 { font: 700 24px/30px var(--display); color: var(--forest); }
 .well-done .hint { margin-top: 4px; font-size: 16px; }
 .today-card { display: flex; align-items: center; gap: 8px; min-height: 76px; padding: 18px 10px 14px 20px; cursor: pointer; transition: box-shadow .15s; }

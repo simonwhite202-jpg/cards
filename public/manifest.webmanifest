@@ -1,7 +1,7 @@
 {
   "name": "Doable",
   "short_name": "Doable",
-  "description": "One task per card.",
+  "description": "Make today doable.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7F8F4",

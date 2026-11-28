@@ -125,7 +125,7 @@ async function login(req, res, body) {
   const user = get('SELECT id, password_hash FROM users WHERE email=?', email);
   if (user && !user.password_hash)
     fail(400, 'This account doesn’t have a password yet. We’ll email you a code to set one.', { code: 'no-password' });
-  if (!(await checkPassword(pw, user ? user.password_hash : NO_ONE)) || !user) fail(400, 'That email and password don’t match.');
+  if (!(await checkPassword(pw, user ? user.password_hash : NO_ONE)) || !user) fail(400, 'That email and password don’t match. Try again?');
   startSession(req, res, user.id);
   return { email };
 }
@@ -137,7 +137,7 @@ async function signup(req, res, body) {
   limit('signup:' + ipOf(req), 10);
   const user = get('SELECT password_hash FROM users WHERE email=?', email);
   if (user) fail(400, user.password_hash ? 'There’s already an account for that email. Sign in instead.'
-    : 'That email already has an account. Use “Forgot password?” to set a password.');
+    : 'That email already has an account. Use “Forgot your password?” to set a password.');
   const hash = await hashPassword(pw);
   const id = Number(run('INSERT INTO users (email, created_at, password_hash) VALUES (?,?,?)', email, nowIso(), hash).lastInsertRowid);
   startSession(req, res, id);

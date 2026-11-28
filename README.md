@@ -1,62 +1,66 @@
 # Doable
 
-A very simple task tool built on the ADHD prompt-card habit: **one task per card**, kept in piles.
+*Make today doable.* A very simple to-do app built on the ADHD prompt-card habit: **one to-do per card**, kept in piles.
 
-- **To do:** every card you write goes on top of this pile.
+- **To-dos:** every card you write waits in this pile.
 - **Today:** each day you go through the pile and pick the cards you can do today.
-- **Done:** ticked-off cards land here with the day and time, so you can check what you did and when.
+- **Done:** ticked-off cards go on your **ta-da list**, with the day and time, so you can check what you did and when.
 
-A card can also be held until a **date**. On that day it comes back to the To do pile by itself, so you don't have to remember it.
+A card can also be given a **date**. It's put away until then, and on the day it pops back into your to-dos by itself, so you don't have to remember it.
 
-Every screen has the logo at the top left and a **•••** menu at the top right: **Today**, **Done history**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the pile, to pick today's tasks, from anywhere. On a phone, Back returns to Today.
+Every screen has the logo at the top left and a **•••** menu at the top right: **Today**, **Ta-da list**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the pile, to pick today's to-dos, from anywhere. On a phone, Back returns to Today.
 
-## The first screen: pick today's tasks
+## The words
 
-The first time you open Doable each day: *Hello, welcome to your day*, the date, and **Pick today's tasks** above your To do pile. The pile has the cards dated for today and anything left from yesterday on top, then the rest of your To do cards.
+Doable talks like a cheerful friend with a pile of cards: playful in the moments (the morning hello, ticking a card off, an empty pile), plain on the buttons, and never a guilt trip. It says *to-dos*, never *tasks*; **Today** and **Not today** are the two answers for every card; ticking one off gets a *Ta-da!*
 
-- The top card of the pile is showing, with the pile fanned out underneath. **Today** adds it to today's list and brings up the next card.
-- **Not today** puts it straight back at the bottom of the To do pile.
-- The **calendar** button in the card's top right corner gives it a date (tomorrow at the earliest). It's put away until then, and that day it's back on top of your To do pile, marked with its date.
+## The first screen: pick today's to-dos
+
+The first time you open Doable each day: *Morning! Let's make today doable.* (or *Afternoon!*, or *Evening!*), the date, and **Pick today's to-dos** above your pile. The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
+
+- The top card of the pile is showing, with the pile fanned out underneath. Every card in the pile is the same size, 3:2 landscape and about 70% of the screen's width; a long to-do gets smaller type so it fits. **Today** adds it to today's list and brings up the next card.
+- **Not today** puts it straight back at the bottom of the pile.
+- The **calendar** button in the card's top right corner gives it a date (tomorrow at the earliest): *See you Tuesday! It'll pop back into your to-dos then.* That day it's back on top of the pile, marked with its date.
 - You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.
-- At the end of the pile, or with **Today** in the ••• menu, you go to the Today screen.
-- Once you've picked a card for today, Doable opens straight on your Today list for the rest of the day, even if you close it part-way through the pile. (If you open it and pick nothing, it shows the pile again next time.) To come back and pick more, tap the logo or **To do · Organise**.
-- **If the pile is empty,** a card says *Yay, no tasks!*, with **Go to Today** and **+ Add a card** (a blank card that goes on the pile, ready to pick).
+- At the end of the pile (*That's the lot!*), or with **Today** in the ••• menu, you go to the Today screen.
+- Once you've picked a card for today, Doable opens straight on your Today list for the rest of the day, even if you close it part-way through the pile. (If you open it and pick nothing, it shows the pile again next time.) To come back and pick more, tap the logo or **To-dos · Pick more**.
+- **If the pile is empty,** a card says *Yay, no to-dos!*, with **See today** and **+ Add a card** (a blank card that goes in your to-dos, ready to pick).
 
 ## The Today screen
 
 - The date, then two tiles:
-  - **To do · Organise,** with how many cards are in the pile. Tap it to go back to the pile and pick more.
-  - **Done · History,** with how many you've done today (0 if none yet). Tap it for Done history.
-- **Today:** the cards you picked. Tap the circle on the right to tick a card off: it flies onto the Done tile, with **Undo** for a few seconds.
-- **When there's nothing left for today,** the rest of your To do pile is there instead, to pick from with **Not today** and **Today** (Not today goes round the pile). Once you've completed everything you picked, it says *Well done! You've completed all your tasks. Add more?* above the pile.
-- At the bottom, **+ Add a card** opens a blank card: type what needs doing (or tap the microphone and say it), add any details, and tap **Add to today**. It goes on today's list. To do it another day, tap the **calendar** button in the corner first: the button becomes **Add for** that day, and the card is put away until then (that day it's back on top of your To do pile).
+  - **To-dos · Pick more,** with how many cards are in the pile. Tap it to go back to the pile and pick more.
+  - **Done · Ta-da list,** with how many you've done today (0 if none yet). Tap it for your ta-da list.
+- **Today:** the cards you picked. Tap the circle on the right to tick a card off: it flies onto the Done tile with a *Ta-da!*, and **Undo** for a few seconds.
+- **When there's nothing left for today,** the rest of the pile is there instead, to pick from with **Not today** and **Today** (Not today goes round the pile). Once you've done everything you picked, it says *Ta-da! All done. Fancy a few more?* above the pile.
+- At the bottom, **+ Add a card** opens a blank card: type what needs doing (or tap the microphone and say it), add any details, and tap **Add to today**. It goes on today's list. To do it another day, tap the **calendar** button in the corner first: the button becomes **Save for** that day, and the card is put away until then.
 
-**A card's sheet.** Tap anywhere on a card in Today (except its circle) and its sheet slides up:
-- **×** at the top left closes it; the **calendar** button at the top right holds the card until a date, or changes its date (a × beside a date takes it off);
+**A card's popup.** Tap anywhere on a card in Today (except its circle) and its popup slides up:
+- **×** at the top left closes it; the **calendar** button at the top right gives the card a date, or changes it (a × beside a date takes it off);
 - its **name** and **details** (a number to call, what to ask, anything that helps) are editable, and save as soon as you tap away;
-- **Not today** (straight back on the To do pile) or **Done**;
-- a small **Throw away** link at the bottom removes the card (with Undo).
+- **Not today** (*Back in your to-dos*) or **Done**;
+- a small **Bin it** link at the bottom gets rid of the card (*Binned*, with Undo).
 
 A small lines icon on a card shows it has details.
 
-## Done history
+## Your ta-da list
 
-Tap the **Done** tile, or choose **Done history** in the ••• menu.
-- **Search completed tasks** at the top finds them by name or details.
-- The **calendar** opens on this month with today selected. Days when you completed tasks have a green dot; tap a day to see what you did, in order, with the time.
-- Tap a completed task to open it in place: its name and details are editable, and **Put back in To do** puts it back on your pile.
+Tap the **Done** tile, or choose **Ta-da list** in the ••• menu.
+- **Search your ta-das** at the top finds them by name or details.
+- The **calendar** opens on this month with today selected. Days with ta-das have a green dot; tap a day to see what you did, in order, with the time. A day with nothing done is *a rest day*.
+- Tap a ta-da to open it in place: its name and details are editable, and **Back to to-dos** puts it back in the pile.
 
 ## A new day
 
-Today starts empty each morning. Anything left from yesterday goes back **on top** of the To do pile, with any held cards whose day has come, so they come up first on the first screen.
+Today starts empty each morning. Anything left from yesterday goes back **on top** of the pile, with any dated cards whose day has come, so they come up first on the first screen.
 
 ## Signing up and signing in
 
 You sign in with your **email and password**, and a device stays signed in for a year from its last use.
 
-- **New here?** Tap **Create an account** and choose a password of at least 8 characters.
-- **Forgot your password?** Tap **Forgot password?**. Doable emails a 6-digit code; enter it with a new password. Codes work for 15 minutes and allow five tries. Setting a new password this way signs out your other devices.
-- **Accounts made before passwords existed** have no password yet. While signed in, use **Set a password** in the ••• menu. On a new device, use **Forgot password?**. Nobody can give a password-less account a password from the sign-in screen without a code.
+- **New here?** Tap **New here? Make an account** and choose a password of at least 8 characters.
+- **Forgot your password?** Tap **Forgot your password?**. Doable emails a 6-digit code; enter it with a new password. Codes work for 15 minutes and allow five tries. Setting a new password this way signs out your other devices.
+- **Accounts made before passwords existed** have no password yet. While signed in, use **Set a password** in the ••• menu. On a new device, use **Forgot your password?**. Nobody can give a password-less account a password from the sign-in screen without a code.
 - **Change password** is also in the ••• menu.
 
 Codes are emailed through [Resend](https://resend.com) once two variables are set:

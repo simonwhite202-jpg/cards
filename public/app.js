@@ -6,7 +6,7 @@
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
-const NAMES = { todo: 'To do', today: 'Today', done: 'Done' };
+const NAMES = { todo: 'To-dos', today: 'Today', done: 'Done' };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // talking a card in, where the browser can
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -66,6 +66,10 @@ const dayName = key => near(key) || fromKey(key).toLocaleDateString(undefined,
   { weekday: 'long', day: 'numeric', month: 'long', year: thisYear(key) ? undefined : 'numeric' });
 // mid-sentence: 'tomorrow', or 'Thursday 4 December'; with on: 'tomorrow', or 'on Thursday 4 December'
 const dayWord = key => near(key) ? near(key).toLowerCase() : dayName(key);
+// a card put away until a date
+const seeYou = key => `See you ${dayWord(key)}! It’ll pop back into your to-dos then.`;
+// the morning hello (or afternoon, or evening)
+const hello = () => { const h = new Date().getHours(); return `${h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening'}! Let’s make today doable.`; };
 const onThe = key => near(key) ? dayWord(key) : `on ${dayName(key)}`;
 // on a card: 'Tomorrow', or 'Thu 4 Dec'
 const shortDay = key => near(key) || fromKey(key).toLocaleDateString(undefined,
@@ -169,8 +173,7 @@ function setDate(c, due) {
   else if (c.pile === 'later') Object.assign(c, { pile: 'todo', pos: edge('todo', -1) });
   paint();
   save(c, { due_on: due });
-  toast(due && due > today ? `Saved for ${dayWord(due)}. It’ll be back in your To do pile that day.`
-    : was === 'later' ? 'Back on your To do pile' : 'Date taken off');
+  toast(due && due > today ? seeYou(due) : was === 'later' ? 'Back in your to-dos' : 'Date taken off');
 }
 
 function rename(c, text) {
@@ -184,12 +187,12 @@ function rename(c, text) {
 function throwAway(c) {
   const was = { pile: c.pile, pos: c.pos };
   move(c, 'bin');
-  toast('Thrown away', { label: 'Undo', run: () => move(c, was.pile, { pos: was.pos }) });
+  toast('Binned', { label: 'Undo', run: () => move(c, was.pile, { pos: was.pos }) });
 }
 
 // ------------------------------------------------------------------ every screen: the logo, and the ••• menu
 function header() {
-  return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: pick today’s tasks', onclick: () => showPick() }, logo('span')),
+  return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: pick today’s to-dos', onclick: () => showPick() }, logo('span')),
     h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', html: ICON.dots, onclick: openMenu }));
 }
 // The ••• menu: the other screens, and your account
@@ -198,7 +201,7 @@ function openMenu(e) {
   const item = (label, fn) => h('button', { class: 'menu-item', type: 'button', role: 'menuitem', onclick: () => { d.close(); fn(); } }, label);
   const d = modal('menu', h('p', { class: 'menu-who' }, state.email),
     view !== 'home' && item('Today', toToday),
-    view !== 'done' && item('Done history', () => showDone()),
+    view !== 'done' && item('Ta-da list', () => showDone()),
     item(state.hasPassword ? 'Change password' : 'Set a password', openPassword),
     item('Sign out', signOut));
   Object.assign(d.style, { top: `${at.bottom + 8}px`, right: `${Math.max(12, innerWidth - at.right)}px` });
@@ -247,6 +250,7 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     stage.replaceChildren(h('div', { class: 'pile-stack' },
       ...(waiting.length > 2 ? [h('div', { class: 'card under u2' })] : []), ...(waiting.length > 1 ? [h('div', { class: 'card under u1' })] : []), el));
     current = { c: next, el };
+    fitText(el.querySelector('p'));
     drag(el);
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
     if (!controls.querySelector('.pick-actions')) controls.replaceChildren(h('div', { class: 'actions pick-actions' },
@@ -305,7 +309,24 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); p.decide('today'); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); p.decide('later'); }
 });
-const yayCard = () => h('div', { class: 'card sort-card yay-card' }, h('p', {}, 'Yay, no tasks!'));
+const yayCard = () => h('div', { class: 'card sort-card yay-card' }, h('p', {}, 'Yay, no to-dos!'));
+
+// The pile's cards are all one size (3:2), whatever's written on them: a long task gets smaller type until it fits,
+// without breaking a word.
+function fitText(p) {
+  if (!p?.isConnected) return;
+  p.style.fontSize = p.style.lineHeight = '';
+  p.style.overflowWrap = 'normal';
+  let size = parseFloat(getComputedStyle(p).fontSize);
+  while ((p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1) && size > 13) {
+    size -= 1;
+    p.style.fontSize = `${size}px`; p.style.lineHeight = `${Math.round(size * 1.22)}px`;
+  }
+  p.style.overflowWrap = '';
+}
+const fitPile = () => requestAnimationFrame(() => document.querySelectorAll('.pile-stack .sort-card p').forEach(fitText));
+addEventListener('resize', fitPile);
+document.fonts?.ready.then(fitPile);
 
 // ------------------------------------------------------------------ the first screen: pick today's tasks
 // Each day opens here: Hello, the date, and the pile to swipe through (cards dated for today and yesterday's unfinished
@@ -318,24 +339,24 @@ function showPick() {
   const firstToday = state.sortedOn !== dateKey();          // the day's first look at the pile: hello
   opened('pick');
   view = 'pick'; home = null; doneView = null;
-  const sub = h('h2', { class: 'pick-title' }, 'Pick today’s tasks');
+  const sub = h('h2', { class: 'pick-title' }, 'Pick today’s to-dos');
   const p = pickPile = cardPile({
     onShow: has => { sub.hidden = !has; },
     onEnd: picked => {
       if (view !== 'pick' || pickPile !== p) return;
       toToday();
-      toast(`That’s the whole pile. ${picked ? `${plural(picked, 'card')} for today.` : 'Nothing picked for today.'}`);
+      toast(`That’s the lot! ${picked ? `${plural(picked, 'to-do')} for today.` : 'Nothing picked. A free day.'}`);
     },
     onEmpty: (stage, controls) => {
       stage.replaceChildren(yayCard());
       controls.replaceChildren(h('div', { class: 'actions' },
-        h('button', { class: 'btn secondary', type: 'button', onclick: toToday }, 'Go to Today'),
+        h('button', { class: 'btn secondary', type: 'button', onclick: toToday }, 'See today'),
         h('button', { class: 'btn primary add-card', type: 'button', onclick: () => openNewCard('pile', p.show) }, h('span', { html: ICON.plus }), 'Add a card')));
     },
   });
   app.className = 'pick-view';
   app.replaceChildren(header(), h('section', { class: 'pick-screen' },
-    h('h1', { class: 'hello' }, firstToday ? 'Hello, welcome to your day' : 'Pick today’s tasks'), h('p', { class: 'date-line' }, longDate()),
+    h('h1', { class: 'hello' }, firstToday ? hello() : 'Pick today’s to-dos'), h('p', { class: 'date-line' }, longDate()),
     firstToday && sub, p.stage, p.controls));
   p.show();
 }
@@ -355,7 +376,7 @@ function showHome() {
   } });
   // when everything picked for today is done: well done, and the pile below to add more
   const praise = h('p', { class: 'hint' });
-  rest.well = h('div', { class: 'well-done' }, h('h2', {}, 'Well done!'), praise);
+  rest.well = h('div', { class: 'well-done' }, h('h2', {}, 'Ta-da! All done.'), praise);
   rest.praise = praise;
   rest.el = h('div', { class: 'home-pile' }, rest.well, rest.stage, rest.controls);
   app.replaceChildren(header(), dateLine, h('nav', { class: 'tiles', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el),
@@ -369,13 +390,13 @@ function showHome() {
 // The two piles: To do (Organise: back to the pile, to pick from it) and Done today (History: Done history).
 function tile(name) {
   const count = h('b');
-  const action = name === 'done' ? 'History' : 'Organise';
+  const action = name === 'done' ? 'Ta-da list' : 'Pick more';
   const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: name === 'done' ? () => showDone() : () => showPick() },
     h('span', { class: 'tile-icon', html: name === 'done' ? ICON.check : ICON.clipboard }),
     h('span', { class: 'tile-text' }, h('span', { class: 'tile-label' }, NAMES[name]), h('span', { class: 'tile-action' }, action, h('span', { html: ICON.next }))), count);
   return { el, stack: count, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;
-    el.setAttribute('aria-label', name === 'done' ? `Done today: ${n}. History` : `To do: ${plural(n, 'card')}. ${action}`);
+    el.setAttribute('aria-label', name === 'done' ? `Done today: ${n}. Ta-da list` : `To-dos: ${n}. Pick more`);
   } };
 }
 
@@ -390,7 +411,8 @@ function paint() {
     } else {                                                 // nothing left for today: the rest of the pile, to pick from
       if (!home.pile.el.isConnected) home.list.replaceChildren(home.pile.el);
       home.pile.well.hidden = !state.doneToday;
-      home.pile.praise.textContent = `You’ve completed all your tasks.${pile('todo').length ? ' Add more?' : ''}`;
+      home.pile.praise.textContent = pile('todo').length ? 'Fancy a few more?' : '';
+      home.pile.praise.hidden = !pile('todo').length;
       home.pile.show();
     }
   }
@@ -416,7 +438,7 @@ async function finish(c, el, tick) {
   const was = c.pos;
   if (!calm.matches) { await wait(260); await Promise.all([fly(el, home.doneDeck), collapse(el)]); }
   move(c, 'done');
-  toast('Done', { label: 'Undo', run: () => move(c, 'today', { pos: was }) });
+  toast('Ta-da!', { label: 'Undo', run: () => move(c, 'today', { pos: was }) });
 }
 
 function fly(from, toDeck, ghost) {
@@ -504,7 +526,7 @@ const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'ar
 // aside until then, and that day it's back on the To do pile. Without one, it goes on today's list (to = 'today', from
 // Today) or on top of the To do pile (to = 'pile', from the first screen). added(card) is told about it.
 function openNewCard(to = 'today', added) {
-  const plain = to === 'today' ? 'Add to today' : 'Add to pile';
+  const plain = to === 'today' ? 'Add to today' : 'Add to to-dos';
   let due = null, busy = false;
   const field = h('textarea', { class: 'sheet-name', rows: 2, maxlength: 500, placeholder: 'What needs doing?', 'aria-label': 'What needs doing?',
     enterkeyhint: 'done', autocomplete: 'off' });
@@ -524,7 +546,7 @@ function openNewCard(to = 'today', added) {
   const corner = h('span', { class: 'date-corner' });
   function setDue(v) {
     due = v || null; input.value = due || '';
-    add.textContent = due ? `Add for ${dayWord(due)}` : plain;
+    add.textContent = due ? `Save for ${dayWord(due)}` : plain;
     corner.replaceChildren(...[due && h('button', { class: 'date-clear', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => setDue(null) }),
       h('span', { class: 'picker' }, h('button', { class: `date-btn${due ? ' set' : ''}`, type: 'button', onclick: () => openPicker(input),
         'aria-label': due ? `Date: ${dayName(due)}. Change it` : 'Add a date' }, h('span', { html: ICON.cal }), due ? h('span', {}, shortDay(due)) : ''), input)].filter(Boolean));
@@ -543,8 +565,8 @@ function openNewCard(to = 'today', added) {
       d.close();
       paint();
       added?.(card);
-      if (due) toast(`Saved for ${dayWord(due)}. It’ll be back in your To do pile that day.`);
-      else if (to === 'pile') toast('On your To do pile');
+      if (due) toast(seeYou(due));
+      else if (to === 'pile') toast('Added to your to-dos');
     } catch (err) {
       busy = false; add.disabled = false;
       if (!err.quiet) toast(err.message);
@@ -567,16 +589,16 @@ function openCard(c) {
   const notes = detailsField(c);
   const act = (label, cls, fn) => h('button', { class: `btn ${cls}`, type: 'button', onclick: () => { d.close(); fn(); } }, label);
   const actions = {
-    today: [act('Not today', 'secondary', () => { move(c, 'todo', { to: 'bottom' }); toast('Back on your To do pile'); }), act('Done', 'go', () => doneLater(c))],
+    today: [act('Not today', 'secondary', () => { move(c, 'todo', { to: 'bottom' }); toast('Back in your to-dos'); }), act('Done', 'go', () => doneLater(c))],
     todo: [act('Do today', 'primary', () => move(c, 'today'))],
     later: [act('Do today', 'primary', () => move(c, 'today'))],
-    done: [act('Put back in To do', 'primary', () => { move(c, 'todo'); toast('Back on your To do pile'); })],
+    done: [act('Back to to-dos', 'primary', () => { move(c, 'todo'); toast('Back in your to-dos'); })],
   }[c.pile];
   const d = upSheet('card-sheet',
     h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), c.pile !== 'done' && dateButton(c, () => d.close())),
     h('div', { class: 'card name-box' }, field), h('div', { class: 'details-box' }, notes.el),
     h('div', { class: 'actions' }, actions),
-    c.pile !== 'done' && h('button', { class: 'btn quiet throw', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Throw away'));
+    c.pile !== 'done' && h('button', { class: 'btn quiet throw', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Bin it'));
   d.addEventListener('close', () => { rename(c, field.value); notes.save(); });
   requestAnimationFrame(() => { grow(); notes.grow(); });
 }
@@ -602,7 +624,7 @@ function dateButton(c, closeSheet) {
   input.value = c.due_on || '';
   input.addEventListener('change', () => { if (input.value && input.value !== c.due_on) { closeSheet(); setDate(c, input.value); } });
   const btn = h('button', { class: `date-btn${c.due_on ? ' set' : ''}`, type: 'button', onclick: () => openPicker(input),
-    'aria-label': c.due_on ? `Date: ${dayName(c.due_on)}. Change it` : 'Hold until a date' },
+    'aria-label': c.due_on ? `Date: ${dayName(c.due_on)}. Change it` : 'Add a date' },
     h('span', { html: ICON.cal }), c.due_on ? h('span', {}, shortDay(c.due_on)) : '');
   return h('span', { class: 'date-corner' }, c.due_on && h('button', { class: 'date-clear', type: 'button', 'aria-label': 'Take the date off', html: ICON.close,
     onclick: () => { closeSheet(); setDate(c, null); } }), h('span', { class: 'picker' }, btn, input));
@@ -611,7 +633,7 @@ function doneLater(c) {
   const was = c.pos;
   move(c, 'done');
   home?.doneDeck.stack.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320 });
-  toast('Done', { label: 'Undo', run: () => move(c, 'today', { pos: was }) });
+  toast('Ta-da!', { label: 'Undo', run: () => move(c, 'today', { pos: was }) });
 }
 
 // ------------------------------------------------------------------ Done history
@@ -624,7 +646,7 @@ function showDone() {
   const today = dateKey();
   let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected = today, openId = null;
   let query = '', found = [], foundFor = null, asked = 0, timer = 0;
-  const search = h('input', { class: 'search', type: 'search', placeholder: 'Search completed tasks', 'aria-label': 'Search completed tasks',
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'Search your ta-das', 'aria-label': 'Search your ta-das',
     enterkeyhint: 'search', autocomplete: 'off', spellcheck: 'false' });
   const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Clear the search', html: ICON.close,
     onclick: () => { search.value = ''; search.dispatchEvent(new Event('input')); search.focus(); } });
@@ -632,7 +654,7 @@ function showDone() {
   const body = h('div', { class: 'done-body' });
   view = 'done'; home = null;
   app.className = 'done-view';
-  app.replaceChildren(header(), h('h1', { class: 'page-title' }, 'Done history'), wrap, body);
+  app.replaceChildren(header(), h('h1', { class: 'page-title' }, 'Your ta-da list'), wrap, body);
   doneView = { refresh: render };
   search.addEventListener('input', () => {
     clearTimeout(timer);
@@ -698,15 +720,15 @@ function showDone() {
       h('div', { class: 'cal-grid' }, cells),
       h('h3', { class: 'day-head' }, dayName(selected), h('span', {}, list.length ? `${list.length} done` : '')),
       list.length ? h('div', { class: 'rows' }, list.map(c => doneCard(c, false)))
-        : h('p', { class: 'note' }, selected === today ? 'Nothing done yet today.' : 'Nothing done this day.'),
+        : h('p', { class: 'note' }, selected === today ? 'No ta-das yet today. The first one’s the best.' : 'A rest day.'),
     ];
   }
 
   function results() {
     if (foundFor !== query) return [h('p', { class: 'note' }, 'Looking…')];
     const list = found.map(id => cards.get(id)).filter(c => c && c.pile === 'done');
-    if (!list.length) return [h('p', { class: 'note' }, `No completed tasks with “${query}”.`)];
-    return [h('h3', { class: 'day-head' }, plural(list.length, 'completed task'), ''), h('div', { class: 'rows' }, list.map(c => doneCard(c, true)))];
+    if (!list.length) return [h('p', { class: 'note' }, `No ta-das with “${query}”.`)];
+    return [h('h3', { class: 'day-head' }, plural(list.length, 'ta-da'), ''), h('div', { class: 'rows' }, list.map(c => doneCard(c, true)))];
   }
 
   // a completed task: its name and when it was done; tap to open it in place (name and details editable, Put back in To do)
@@ -728,8 +750,8 @@ function showDone() {
     const notes = detailsField(c);
     requestAnimationFrame(() => { grow(); notes.grow(); });
     return h('article', { class: 'card done-card open' }, name, head, h('div', { class: 'details-box' }, notes.el),
-      h('button', { class: 'btn primary put-back', type: 'button', onclick: () => { move(c, 'todo'); toast('Back on your To do pile'); } },
-        h('span', { html: ICON.back }), 'Put back in To do'));
+      h('button', { class: 'btn primary put-back', type: 'button', onclick: () => { move(c, 'todo'); toast('Back in your to-dos'); } },
+        h('span', { html: ICON.back }), 'Back to to-dos'));
   }
 }
 
@@ -759,7 +781,7 @@ function showSignIn(step = 'signin', email = '', note = '') {
   document.querySelectorAll('dialog').forEach(d => d.close());
   view = 'signin'; home = null; doneView = null; cards.clear(); state.email = null; state.sortedOn = null;
   const msg = h('p', { class: 'form-msg', role: 'alert' }, note);
-  const brand = h('div', { class: 'brand' }, logo('h1'), h('p', {}, 'One task per card.'));
+  const brand = h('div', { class: 'brand' }, logo('h1'), h('p', {}, 'Make today doable.'));
   const emailField = h('input', { class: 'field', type: 'email', name: 'email', autocomplete: 'username', inputmode: 'email', autocapitalize: 'off',
     spellcheck: 'false', required: true, placeholder: 'Email address', 'aria-label': 'Email address' });
   emailField.value = email;
@@ -782,7 +804,7 @@ function showSignIn(step = 'signin', email = '', note = '') {
     const pw = password(false, 'Password');
     const button = h('button', { class: 'btn primary', type: 'submit' }, 'Sign in');
     body = [form(button, async () => { await api('POST', '/api/login', { email: emailField.value, password: pw.value }); await load(); }, emailField, pw),
-      h('div', { class: 'form-links' }, go('Forgot password?', 'forgot'), go('New here? Create an account', 'create'))];
+      h('div', { class: 'form-links' }, go('Forgot your password?', 'forgot'), go('New here? Make an account', 'create'))];
     first = email ? pw : emailField;
   } else if (step === 'create') {
     const pw = password(true, 'Password (at least 8 characters)');
@@ -792,7 +814,7 @@ function showSignIn(step = 'signin', email = '', note = '') {
     first = email ? pw : emailField;
   } else if (step === 'forgot') {
     const button = h('button', { class: 'btn primary', type: 'submit' }, 'Email me a code');
-    body = [h('p', { class: 'hint' }, 'We’ll email you a code, so you can set a new password.'),
+    body = [h('p', { class: 'hint' }, 'No worries. We’ll email you a code to set a new one.'),
       form(button, async () => { await api('POST', '/api/login/start', { email: emailField.value }); showSignIn('reset', emailField.value.trim().toLowerCase()); }, emailField),
       h('div', { class: 'form-links' }, go('Back to sign in', 'signin'))];
     first = emailField;
@@ -808,7 +830,7 @@ function showSignIn(step = 'signin', email = '', note = '') {
       catch (err) { msg.textContent = err.message; again.disabled = false; }
     } }, 'Send a new code');
     setTimeout(() => { again.disabled = false; }, 30e3);
-    body = [h('p', { class: 'hint' }, 'We’ve emailed a 6-digit code to ', h('strong', {}, email), '. Enter it, then choose a new password (at least 8 characters).'),
+    body = [h('p', { class: 'hint' }, 'Check your email: we’ve sent a 6-digit code to ', h('strong', {}, email), '. Enter it, then choose a new password (at least 8 characters).'),
       form(button, async () => { await api('POST', '/api/login/verify', { email, code: code.value, password: pw.value }); await load(); }, code, pw),
       h('div', { class: 'form-links' }, again, go('Back to sign in', 'signin'))];
     first = code;

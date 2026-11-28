@@ -422,9 +422,11 @@ function paint() {
 
 // Nothing (left) on To-Day’s. All done: Ta-Dah! and Fancy a few more?; nothing picked yet: Fancy a few? Yes goes back to
 // the pile screen, with every To-Do left, from the top. Nah wraps up the day: Doable stops asking until tomorrow (Pick more
-// on the To-Do’s tile still works). With nothing in the pile either, the Yay card.
+// on the To-Do’s tile still works). With nothing in the pile either: Ta-Dah! All done, add more or kick back (words, no card).
 function moreToday() {
-  if (!pile('todo').length) return h('div', { class: 'stage home-yay' }, yayCard());
+  if (!pile('todo').length) return h('div', { class: 'more' },            // nothing in the pile either: just the words
+    h('h2', {}, state.doneToday ? 'Ta-Dah! All done.' : 'Yay, no To-Do’s!'),
+    h('p', { class: 'hint' }, `If you want, add ${state.doneToday ? 'more cards' : 'a card'}, or just kick back and relax for a bit!`));
   const done = state.doneToday > 0;
   if (restingToday()) return h('div', { class: 'more rest' },
     h('h2', {}, done ? 'That’s a wrap.' : 'A rest day.'),

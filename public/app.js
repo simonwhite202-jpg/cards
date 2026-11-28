@@ -135,13 +135,13 @@ async function load() {
   route();
 }
 
-// Each day, Doable opens on the first screen (picking today's tasks) until you've picked a card for today, been through
-// the pile or gone to Today; after that, on Today.
+// Doable always opens on To-Do's (the pile); the first time each day it says hello there. Once open, it stays on whichever
+// screen you're on.
 function route() {
   if (document.querySelector('dialog[open]')) return paint();          // don't pull the screen from under an open popup
-  if (state.sortedOn !== dateKey()) { if (view !== 'pick') showPick(); }
-  else if (view === 'pick' || view === 'done' || (view === 'home' && home)) paint();
-  else showHome();
+  if (state.sortedOn !== dateKey()) { if (view !== 'pick') showPick(); }   // a new day: To-Do's
+  else if (view === 'pick' || view === 'done' || (view === 'home' && home)) paint();   // already on a screen: stay there
+  else showPick();                                                       // opening Doable, or signing in: To-Do's first
 }
 function markSorted() {
   const today = dateKey();

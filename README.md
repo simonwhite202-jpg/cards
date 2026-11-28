@@ -27,7 +27,7 @@ The pile screen is laid out like To-Day’s: the **To-Do’s** title on the left
 - **Not today** puts it straight back at the bottom of the pile.
 - To give a card a date, open it and tap the **calendar** button in the popup (tomorrow at the earliest): *See you Tuesday! It’ll pop back into your To-Do’s then.* That day it’s back on top of the pile, marked with its date.
 - At the end of the pile (*That's the lot!*), or with **To-Day’s** in the ••• menu, you go to your To-Day’s.
-- Once you've picked a card for today, Doable opens straight on your Today list for the rest of the day, even if you close it part-way through the pile. (If you open it and pick nothing, it shows the pile again next time.) To come back and pick more, tap the logo or **To-dos · Pick more**.
+- Doable always opens on **To-Do’s** when you open it or sign in (the greeting shows only the first time each day). To-Day’s is a tap away on its tile, and getting to the end of the pile takes you there too.
 - **If the pile is empty,** a card says *Yay, no To-Do’s!*, with **See To-Day’s** and **+ Add a card** (a blank card that goes in your To-Do’s, ready to pick).
 
 ## To-Day’s

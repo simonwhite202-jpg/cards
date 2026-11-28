@@ -417,10 +417,10 @@ function paint() {
 }
 
 function todayCard(c) {
-  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but Ta-Dah
-  // Ta-Dah: tick it off (it fills in with a tick, then flies onto the Ta-Dah’s tile)
-  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Ta-Dah: ${c.text}`, onclick: () => finish(c, el, tick) },
-    h('span', { class: 'tick-mark', html: ICON.check }), 'Ta-Dah');
+  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but Done
+  // Done (with a tick): tapped, it turns leaf green and says Ta-Dah!, then the card flies onto the Ta-Dah’s tile
+  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) },
+    h('span', { class: 'tick-mark', html: ICON.check }), h('span', { class: 'tick-label' }, 'Done'));
   el.append(h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)), tick);
   return el;
 }
@@ -434,8 +434,9 @@ async function finish(c, el, tick) {
   if (c.leaving) return;
   c.leaving = true;
   tick.classList.add('on');
+  tick.querySelector('.tick-label').textContent = 'Ta-Dah!';
   const was = c.pos;
-  if (!calm.matches) { await wait(260); await Promise.all([fly(el, home.doneDeck), collapse(el)]); }
+  if (!calm.matches) { await wait(450); await Promise.all([fly(el, home.doneDeck), collapse(el)]); }   // a moment to see the Ta-Dah!
   move(c, 'done');
   toast('Ta-Dah!', { label: 'Undo', run: () => move(c, 'today', { pos: was }) });
 }

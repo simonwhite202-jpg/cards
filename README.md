@@ -16,7 +16,7 @@ Doable talks like a cheerful friend with a pile of cards: playful in the moments
 
 ## The first screen: pick today’s To-Do’s
 
-The first time you open Doable each day: *Morning! Let's make today doable.* (or *Afternoon!*, or *Evening!*), the date, and **Pick today’s To-Do’s** above your pile. The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
+The first time you open Doable each day: *Morning! Let's make today doable.* (or *Afternoon!*, or *Evening!*) and **Pick today’s To-Do’s** above your pile, with the date in the header (as on every main screen). The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
 
 - The top card of the pile is showing, with the pile fanned out underneath. Every card in the pile is the same size, 3:2 landscape and about 80% of the screen's width; a long to-do gets smaller type so it fits. **Today** adds it to today's list and brings up the next card.
 - **Not today** puts it straight back at the bottom of the pile.

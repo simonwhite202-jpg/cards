@@ -82,6 +82,15 @@ const onDay = (iso, lead) => `${lead} ${onThe(dateKey(new Date(iso)))}`;
 const timeOf = iso => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const longDate = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });   // Friday 27 November
 const shortDate = () => new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });   // Fri 27 Nov
+// today's date for the header: the full date where there's room, short on a phone
+function fillDate(el) {
+  el.setAttribute('aria-label', longDate());
+  el.replaceChildren(h('span', { class: 'd-long', 'aria-hidden': 'true' }, longDate()), h('span', { class: 'd-short', 'aria-hidden': 'true' }, shortDate()));
+  return el;
+}
+const dateChip = () => fillDate(h('p', { class: 'date-line bar-date' }));
+// a pile's name kept on one line (a heading shouldn't break at its hyphen)
+const nb = t => h('span', { class: 'nb' }, t);
 
 function pile(name) {
   const list = [...cards.values()].filter(c => c.pile === name);
@@ -346,7 +355,7 @@ function showPick() {
   const firstToday = state.sortedOn !== dateKey();          // the day's first look at the pile: hello
   opened('pick');
   view = 'pick'; home = null; doneView = null;
-  const sub = h('h2', { class: 'pick-title' }, 'Pick today’s To-Do’s');
+  const sub = h('h2', { class: 'pick-title' }, 'Pick today’s ', nb('To-Do’s'));
   const p = pickPile = cardPile({
     onShow: has => { sub.hidden = !has; },
     onEnd: picked => {
@@ -362,8 +371,8 @@ function showPick() {
     },
   });
   app.className = 'pick-view';
-  app.replaceChildren(header(), h('section', { class: 'pick-screen' },
-    h('h1', { class: 'hello' }, firstToday ? hello() : 'Pick today’s To-Do’s'), h('p', { class: 'date-line' }, longDate()),
+  app.replaceChildren(header(dateChip()), h('section', { class: 'pick-screen' },
+    h('h1', { class: 'hello' }, ...(firstToday ? [hello()] : ['Pick today’s ', nb('To-Do’s')])),
     firstToday && sub, p.stage, p.controls));
   p.show();
 }
@@ -373,7 +382,7 @@ function showPick() {
 function showHome() {
   document.querySelectorAll('dialog').forEach(d => d.close());
   const todoDeck = tile('todo'), doneDeck = tile('done');
-  const dateLine = h('p', { class: 'date-line bar-date' });   // in the header: the full date where there's room, else short
+  const dateLine = dateChip();
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
   const addBar = h('div', { class: 'add-bar' },
     h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('today') }, h('span', { html: ICON.plus }), 'Add a card'));
@@ -410,8 +419,7 @@ function paint() {
     const today = pile('today').filter(c => !c.leaving);
     home.todoDeck.set(pile('todo').length);
     home.doneDeck.set(state.doneToday);
-    home.dateLine.setAttribute('aria-label', longDate());
-    home.dateLine.replaceChildren(h('span', { class: 'd-long', 'aria-hidden': 'true' }, longDate()), h('span', { class: 'd-short', 'aria-hidden': 'true' }, shortDate()));
+    fillDate(home.dateLine);
     if (today.length) {
       home.list.replaceChildren(...today.map(todayCard));
     } else {                                                 // nothing left for today: the rest of the pile, to pick from

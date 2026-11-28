@@ -93,8 +93,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 
 /* ------------------------------------------------------------ the first screen: pick today's tasks */
 .pick-screen { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.hello { margin-top: 26px; max-width: 12ch; }
-.pick-screen .date-line { align-self: center; margin-top: 14px; }
+.hello { margin-top: 30px; max-width: 13ch; }
+.nb { white-space: nowrap; }
 .pick-title { margin-top: 26px; }
 .stage, .sort-controls { align-self: stretch; }
 .stage { flex: 1; display: grid; place-items: start center; min-height: 260px; padding: 24px 0 34px; }

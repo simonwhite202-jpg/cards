@@ -28,14 +28,16 @@ The first time you open Doable each day: *Morning! Let's make today doable.* (or
 
 ## To-Day’s
 
-- The date sits in the header, on the right beside the ••• menu (*Sat 28 Nov* on a phone, the full date where there’s room). Then two tiles:
-  - **To-Do’s · Pick more,** with how many cards are in the pile. Tap it to go back to the pile and pick more.
-  - **Ta-Dah’s · Look back,** with how many you’ve done today (0 if none yet). Tap it to look back at your Ta-Dah’s.
-- **To-Day’s:** the cards you picked. Tap **Tick off** (an empty box and the words, on the right; on a computer it shows as a button when you point at it) when you’ve done one: the box gets its tick, the button turns leaf green and says *Ta-Dah!*, then the card leaves the list and flies onto the Ta-Dah’s tile, with **Undo** for a few seconds.
+- The date sits in the header, on the right beside the ••• menu (*Sat 28 Nov* on a phone, the full date where there’s room). Then three tiles, each with how many cards it has:
+  - **To-Do’s · Pick more:** back to the pile, to pick more.
+  - **To-Day’s · Do them:** this screen (outlined while you’re on it); tapping it goes back to one card at a time.
+  - **Ta-Dah’s · Look back:** what you’ve done today; tap it to look back at your Ta-Dah’s.
+- **To-Day’s, one card at a time** (so a list never gets the chance to overwhelm you): just the top card of today’s pile, with the rest fanned out behind it, and a big **Done** button. Tap Done when it’s done: the box ticks, it says *Ta-Dah!*, the card flies onto the Ta-Dah’s tile (with **Undo** for a few seconds) and the next card comes up. Tap the card itself to open it.
+- **Cards / List**, beside the To-Day’s heading, switches to seeing them all as a list (Doable remembers which you chose on that device). In the list, drag a card by its handle (the dots on the left) to put today’s cards in the order you want, or use the ↑ and ↓ keys on the handle; the cards then come up in that order. Each has **Tick off** on the right, and tapping a card opens it, just like the top card.
 - **When everything you picked is done,** it says *Ta-Dah! All done. Fancy a few more?* with two choices. **Yes** takes you back to the pile, with every To-Do left. **Nah, I’m done** wraps up the day: *That’s a wrap. 3 Ta-Dah’s today. See you tomorrow.* Doable stops asking until tomorrow, unless you get back at it: pick a card for To-Day’s, add a new card, or put one back in your To-Do’s, and finishing again asks again. If you haven’t picked anything yet, it asks *Nothing on To-Day’s yet. Fancy a few?* (**Nah, rest day** or **Yes**). With nothing left in the pile either, it just says *Ta-Dah! All done. If you want, add more cards, or just kick back and relax for a bit!* (or *Yay, no To-Do’s!* if nothing was done today).
 - At the bottom, **+ Add a card** opens a blank card: type what needs doing (or tap the microphone and say it), add any details, and tap **Add to To-Day’s**. It goes on today’s list. To do it another day, tap the **calendar** button in the corner first: the button becomes **Save for** that day, and the card is put away until then.
 
-**A card's popup.** Tap anywhere on a card in Today (except its circle) and its popup slides up:
+**A card's popup.** Tap the top card (or any card in the list, except its handle and Tick off) and its popup slides up:
 - **×** at the top left closes it; the **calendar** button at the top right gives the card a date, or changes it (a × beside a date takes it off);
 - its **name** and **details** (a number to call, what to ask, anything that helps) are editable, and save as soon as you tap away;
 - **Not today** (*Back in your To-Do’s*) or **Done**;

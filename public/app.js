@@ -35,7 +35,8 @@ const ICON = {
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>',
   clipboard: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4.5" width="13" height="16" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="m9.2 12.8 2 2 3.8-4.2"/></svg>',
-  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5h10a5 5 0 0 1 0 10H11"/></svg>',
+  topile: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v10.5M7.5 9.5 12 14l4.5-4.5"/><path d="M4 13.5v3.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-3.5"/></svg>',
+  bin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5"/></svg>',
   cards: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="17" width="20" height="20" rx="3" transform="rotate(-8 19 27)"/><rect x="17" y="19" width="20" height="20" rx="3" transform="rotate(6 27 29)"/><path d="M24 6v5M15 8.5l2.5 4M33 8.5l-2.5 4"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
@@ -592,7 +593,7 @@ function openCard(c) {
     today: [act('Not today', 'secondary', () => { move(c, 'todo', { to: 'bottom' }); toast('Back in your To-Do’s'); }), act('Done', 'go', () => doneLater(c))],
     todo: [act('Do today', 'primary', () => move(c, 'today'))],
     later: [act('Do today', 'primary', () => move(c, 'today'))],
-    done: [act('Back to To-Do’s', 'primary', () => { move(c, 'todo'); toast('Back in your To-Do’s'); })],
+    done: [act('Bin it', 'secondary', () => throwAway(c)), act('Put back in To-Do’s', 'primary', () => { move(c, 'todo'); toast('Back in your To-Do’s'); })],
   }[c.pile];
   const d = upSheet('card-sheet',
     h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), c.pile !== 'done' && dateButton(c, () => d.close())),
@@ -750,8 +751,10 @@ function showDone() {
     const notes = detailsField(c);
     requestAnimationFrame(() => { grow(); notes.grow(); });
     return h('article', { class: 'card done-card open' }, name, head, h('div', { class: 'details-box' }, notes.el),
-      h('button', { class: 'btn primary put-back', type: 'button', onclick: () => { move(c, 'todo'); toast('Back in your To-Do’s'); } },
-        h('span', { html: ICON.back }), 'Back to To-Do’s'));
+      h('div', { class: 'done-actions' },
+        h('button', { class: 'btn primary put-back', type: 'button', onclick: () => { move(c, 'todo'); toast('Back in your To-Do’s'); } },
+          h('span', { html: ICON.topile }), 'Put back in To-Do’s'),
+        h('button', { class: 'btn secondary bin-it', type: 'button', onclick: () => throwAway(c) }, h('span', { html: ICON.bin }), 'Bin it')));
   }
 }
 

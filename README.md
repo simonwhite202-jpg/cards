@@ -48,7 +48,7 @@ A small lines icon on a card shows it has details.
 Tap the **Ta-Dah’s** tile, or choose **Ta-Dah’s** in the ••• menu.
 - **Search your Ta-Dah’s** at the top finds them by name or details.
 - The **calendar** opens on this month with today selected. Days with Ta-Dah’s have a green dot; tap a day to see what you did, in order, with the time. A day with nothing done is *a rest day*.
-- Tap a Ta-Dah to open it in place: its name and details are editable, and **Back to To-Do’s** puts it back in the pile.
+- Tap a Ta-Dah to open it in place: its name and details are editable; **Put back in To-Do’s** puts it back in the pile, and **Bin it** gets rid of it (with Undo).
 
 ## A new day
 

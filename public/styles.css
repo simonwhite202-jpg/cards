@@ -270,7 +270,8 @@ button.cell:hover .n { background: var(--sage); }
 .done-card.open { padding: 20px 18px 18px; }
 .done-card.open .done-head { padding: 8px 0 14px; border-bottom: 1px solid var(--border); }
 .done-card.open .details-box { margin-top: 14px; }
-.put-back { width: 100%; margin-top: 16px; }
+/* an opened Ta-Dah: Put back in To-Do’s, or Bin it (side by side where there's room, stacked on a phone) */
+.done-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 16px; }
 
 @keyframes fade { from { opacity: 0; } }
 

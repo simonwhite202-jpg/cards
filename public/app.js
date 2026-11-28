@@ -318,9 +318,9 @@ function cardPile({ onEnd, onEmpty, onShow }) {
 
   return { stage, controls, show, decide };
 }
-// the → and ← keys decide the card showing, on whichever screen has the pile
+// on the pile screen, the → and ← keys decide the card showing
 document.addEventListener('keydown', e => {
-  const p = view === 'pick' ? pickPile : view === 'home' && home?.pile.el.isConnected ? home.pile : null;
+  const p = view === 'pick' ? pickPile : null;
   if (!p || document.querySelector('dialog[open]') || e.target.closest('input, textarea')) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); p.decide('today'); }
   if (e.key === 'ArrowLeft') { e.preventDefault(); p.decide('later'); }
@@ -386,18 +386,11 @@ function showHome() {
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
   const addBar = h('div', { class: 'add-bar' },
     h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('today') }, h('span', { html: ICON.plus }), 'Add a card'));
-  const rest = cardPile({ onEmpty: (stage, controls) => {
-    stage.replaceChildren(yayCard());
-    controls.replaceChildren();
-  } });
-  // when everything picked for today is done: well done, and the pile below to add more
-  rest.well = h('div', { class: 'well-done' }, h('h2', {}, 'Ta-Dah! All done.'), h('p', { class: 'hint' }, 'Fancy a few more?'));
-  rest.el = h('div', { class: 'home-pile' }, rest.well, rest.stage, rest.controls);
   app.replaceChildren(header(dateLine), h('nav', { class: 'tiles', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el),
     h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s'), list, addBar);
   app.className = 'home';
   view = 'home'; doneView = null;
-  home = { todoDeck, doneDeck, dateLine, list, pile: rest };
+  home = { todoDeck, doneDeck, dateLine, list };
   paint();
 }
 
@@ -420,16 +413,32 @@ function paint() {
     home.todoDeck.set(pile('todo').length);
     home.doneDeck.set(state.doneToday);
     fillDate(home.dateLine);
-    if (today.length) {
-      home.list.replaceChildren(...today.map(todayCard));
-    } else {                                                 // nothing left for today: the rest of the pile, to pick from
-      if (!home.pile.el.isConnected) home.list.replaceChildren(home.pile.el);
-      home.pile.well.hidden = !state.doneToday || !pile('todo').length;   // with nothing left in the pile, the card says it all
-      home.pile.show();
-    }
+    if (today.length) home.list.replaceChildren(...today.map(todayCard));
+    else home.list.replaceChildren(moreToday());            // nothing (left) on To-Day’s
   }
   if (view === 'done' && doneView) doneView.refresh();
 }
+
+// Nothing (left) on To-Day’s. All done: Ta-Dah! and Fancy a few more?; nothing picked yet: Fancy a few? Yes goes back to
+// the pile screen, with every To-Do left, from the top. Nah wraps up the day: Doable stops asking until tomorrow (Pick more
+// on the To-Do’s tile still works). With nothing in the pile either, the Yay card.
+function moreToday() {
+  if (!pile('todo').length) return h('div', { class: 'stage home-yay' }, yayCard());
+  const done = state.doneToday > 0;
+  if (restingToday()) return h('div', { class: 'more rest' },
+    h('h2', {}, done ? 'That’s a wrap.' : 'A rest day.'),
+    h('p', { class: 'hint' }, done ? `${tadahs(state.doneToday)} today. See you tomorrow.` : 'Lovely. See you tomorrow.'));
+  return h('div', { class: 'more' },
+    h('h2', {}, done ? 'Ta-Dah! All done.' : 'Nothing on To-Day’s yet.'),
+    h('p', { class: 'hint' }, done ? 'Fancy a few more?' : 'Fancy a few?'),
+    h('div', { class: 'more-actions' },
+      h('button', { class: 'btn secondary nah', type: 'button', onclick: () => { restToday(); paint(); } }, done ? 'Nah, I’m done' : 'Nah, rest day'),
+      h('button', { class: 'btn primary yes', type: 'button', onclick: () => showPick() }, 'Yes')));
+}
+// "Nah": remembered on this device until tomorrow
+const REST = 'doable-rest-day';
+function restingToday() { try { return localStorage.getItem(REST) === dateKey(); } catch { return false; } }
+function restToday() { try { localStorage.setItem(REST, dateKey()); } catch {} }
 
 function todayCard(c) {
   const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but Tick off

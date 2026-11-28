@@ -376,9 +376,7 @@ function showHome() {
     controls.replaceChildren();
   } });
   // when everything picked for today is done: well done, and the pile below to add more
-  const praise = h('p', { class: 'hint' });
-  rest.well = h('div', { class: 'well-done' }, h('h2', {}, 'Ta-Dah! All done.'), praise);
-  rest.praise = praise;
+  rest.well = h('div', { class: 'well-done' }, h('h2', {}, 'Ta-Dah! All done.'), h('p', { class: 'hint' }, 'Fancy a few more?'));
   rest.el = h('div', { class: 'home-pile' }, rest.well, rest.stage, rest.controls);
   app.replaceChildren(header(), dateLine, h('nav', { class: 'tiles', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el),
     h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s'), list, addBar);
@@ -411,9 +409,7 @@ function paint() {
       home.list.replaceChildren(...today.map(todayCard));
     } else {                                                 // nothing left for today: the rest of the pile, to pick from
       if (!home.pile.el.isConnected) home.list.replaceChildren(home.pile.el);
-      home.pile.well.hidden = !state.doneToday;
-      home.pile.praise.textContent = pile('todo').length ? 'Fancy a few more?' : '';
-      home.pile.praise.hidden = !pile('todo').length;
+      home.pile.well.hidden = !state.doneToday || !pile('todo').length;   // with nothing left in the pile, the card says it all
       home.pile.show();
     }
   }

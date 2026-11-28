@@ -49,6 +49,8 @@ const ICON = {
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
   prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   notes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
 };
@@ -273,7 +275,7 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     const el = h('div', { class: 'card sort-card', role: 'button', tabindex: '0', 'data-next': next.text, 'aria-label': `${next.text}. Open it`,
       onclick: () => { if (moved) { moved = false; return; } open(); },
       onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); open(); } } },
-      cardWords(next), dateMark(next), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'),
+      cardWords(next), dateMark(next), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Doable today?'), swipeHints('Today'),
       h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
     // the cards underneath are the top card's size, fanned out behind it
     stage.replaceChildren(h('div', { class: 'pile-stack' },
@@ -350,8 +352,11 @@ function welcome() {
 // A pile card: the task's name on the top writing line, its details on the lines underneath. A long name makes the card
 // taller rather than its words smaller; the details get the lines left on the 3:2 card (at least two), then trail off.
 const cardWords = c => [h('p', {}, c.text), c.notes ? h('div', { class: 'card-details' }, c.notes) : ''];
+// along a top card's bottom edge, which way to swipe: ← Not today on the left, Today → (or Ta-Dah! →) on the right
+const swipeHints = yes => h('span', { class: 'swipe-hints', 'aria-hidden': 'true' },
+  h('span', { class: 'to-no' }, h('span', { html: ICON.left }), 'Not today'), h('span', { class: 'to-yes' }, yes, h('span', { html: ICON.right })));
 const dateMark = c => c.due_on ? h('span', { class: 'extras' }, chip(c)) : '';   // the details are on the card, so no details mark
-const LINE = 32, RULED_TOP = 64, RULED_BOTTOM = 18;
+const LINE = 32, RULED_TOP = 56, RULED_BOTTOM = 36;
 function rule(card) {
   const p = card?.querySelector(':scope > p'), details = card?.querySelector(':scope > .card-details');
   if (!p || !details || !card.isConnected) return;
@@ -529,7 +534,7 @@ function showTop(today) {
   const el = h('div', { class: 'card sort-card today-top', role: 'button', tabindex: '0', 'aria-label': `${top.text}. Open it`,
     onclick: () => { if (moved) { moved = false; return; } openCard(top); },
     onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); openCard(top); } } },
-    cardWords(top), dateMark(top), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'),
+    cardWords(top), dateMark(top), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Done it?'), swipeHints('Ta-Dah!'),
     h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Ta-Dah!'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
   home.top = { c: top, el };
   // pull it right: done; left: back in the To-Do's

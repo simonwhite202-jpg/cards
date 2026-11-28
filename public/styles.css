@@ -263,8 +263,8 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 .sheet-details { display: block; width: 100%; min-height: 128px; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; color: var(--ink);
   font: 400 16px/32px var(--text); background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px) local; }
 .sheet-name::placeholder, .sheet-details::placeholder { color: var(--muted); }
-.card-sheet .actions { margin-top: 22px; grid-template-columns: auto 1fr; }
-.card-sheet .actions .btn { white-space: nowrap; }
+.card-sheet .actions { margin-top: 22px; }   /* the two choices the same size */
+.card-sheet .actions .btn { padding-left: 12px; padding-right: 12px; white-space: normal; text-wrap: balance; line-height: 20px; }   /* on a small phone, Mark as complete takes two lines */
 .card-sheet .actions .btn { min-height: 58px; }
 /* Not today: Back to To do, Pick a date */
 .card-sheet .throw { display: block; margin: 8px auto 0; }

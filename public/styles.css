@@ -41,7 +41,8 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .pick-title, .empty h2, .cal-nav h2, .day-head, .up-sheet h2 { font: 600 20px/26px var(--display); }                        /* subheading */
 .card-text .t, .done-head .t, .composer textarea, .ghost-new { font: 600 18px/24px var(--display); }                          /* a task on a card */
 .btn, .link, .stamp, .tile-label, .cal-head span, .option, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
-.date-line { font: 400 16px/24px var(--text); color: var(--muted); }
+.date-line { display: inline-block; justify-self: start; align-self: flex-start; padding: 6px 16px; border-radius: 999px; background: var(--mint);
+  font: 400 16px/24px var(--text); color: var(--ink); }
 .meta, .day-head span, .chip, .done-head .sub { font: 400 13px/18px var(--text); }                                         /* dates and metadata */
 
 #app { min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; }
@@ -85,13 +86,14 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .card::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--rule); }
 
 /* ------------------------------------------------------------ the first screen: pick today's tasks */
-.pick-screen { flex: 1; display: flex; flex-direction: column; }
+.pick-screen { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .hello { margin-top: 26px; max-width: 12ch; }
-.pick-screen .date-line { margin-top: 6px; }
-.pick-title { margin-top: 28px; }
-.stage { flex: 1; display: grid; place-items: center; min-height: 260px; padding: 22px 0 34px; }
+.pick-screen .date-line { align-self: center; margin-top: 14px; }
+.pick-title { margin-top: 26px; }
+.stage, .sort-controls { align-self: stretch; }
+.stage { flex: 1; display: grid; place-items: start center; min-height: 260px; padding: 24px 0 34px; }
 .stage > * { grid-area: 1 / 1; }
-.sort-card { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; width: 100%; min-height: 190px; padding: 30px 26px 26px;
+.sort-card { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; width: 100%; min-height: 136px; padding: 28px 24px 22px;
   box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); text-align: left; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .sort-card::before { height: 6px; }
 .sort-card.dragging { cursor: grabbing; }

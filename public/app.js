@@ -115,8 +115,8 @@ async function load() {
   route();
 }
 
-// Each day, Doable opens on the first screen (picking today's tasks) until you've been through the pile or closed it;
-// after that, on Today.
+// Each day, Doable opens on the first screen (picking today's tasks) until you've picked a card for today, been through
+// the pile or gone to Today; after that, on Today.
 function route() {
   if (document.querySelector('dialog[open]')) return paint();          // don't pull the screen from under an open popup
   if (state.sortedOn !== dateKey()) { if (view !== 'pick') showPick(); }
@@ -275,7 +275,7 @@ function showPick() {
           : { transform: kind === 'date' ? 'translateY(-50px) scale(.85)' : 'translateY(60px) scale(.85)', opacity: 0 }],
       { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
     }
-    if (kind === 'today') { move(c, 'today'); picked++; }
+    if (kind === 'today') { move(c, 'today'); picked++; markSorted(); }  // today's tasks are chosen: from now on, open on Today
     else if (kind === 'later') move(c, 'todo', { to: 'bottom' });        // to the bottom of the pile, like a real card
     else if (kind === 'date') setDate(c, date);                          // held until then
     else throwAway(c);

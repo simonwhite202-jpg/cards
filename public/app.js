@@ -47,7 +47,7 @@ const ICON = {
   notes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
 };
 // the logo: a forest tick box, and "doable" (always lowercase)
-const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0B3829" stroke="none"/>'
+const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#358541" stroke="none"/>'
   + '<path d="M15 34l12 12.5L49.5 22" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const logo = tag => h(tag, { class: 'logo' }, h('span', { class: 'logo-mark', html: MARK }), h('span', { class: 'wordmark' }, 'doable'));
 const wait = ms => new Promise(r => setTimeout(r, ms));

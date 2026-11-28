@@ -138,8 +138,9 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .stamp.yes { color: var(--forest); opacity: var(--yes, 0); rotate: 8deg; }
 .stamp.no { color: var(--muted); opacity: var(--no, 0); rotate: -8deg; }
 .sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 max(22px, env(safe-area-inset-bottom)); }
-/* on the pile screen, Not today and Today stay in reach at the bottom, even on a short screen */
-.pick-view .sort-controls { position: sticky; bottom: 0; z-index: 3; padding-top: 16px; background: linear-gradient(to bottom, transparent, var(--warm-white) 16px); }
+/* the pile screen: the pile, then a nudge to tap the card (Not today and Today are in its popup) */
+.pick-view .stage { flex: none; }
+.pick-hint { margin: 0; text-align: center; color: var(--muted); font: 400 14px/20px var(--text); }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */

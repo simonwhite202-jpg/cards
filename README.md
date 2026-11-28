@@ -20,9 +20,10 @@ Doable talks like a cheerful friend with a pile of cards: playful in the moments
 
 ## The first screen: pick today’s To-Do’s
 
-The first time you open Doable each day: *Morning! Let's make today doable.* (or *Afternoon!*, or *Evening!*) and **Pick today’s To-Do’s** above your pile. **Not today** and **Today** stay in reach at the bottom of the screen. The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
+The first time you open Doable each day: *Morning! Let's make today doable.* (or *Afternoon!*, or *Evening!*) and **Pick today’s To-Do’s** above your pile, with *Tap the card to start* underneath. The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
 
-- The top card of the pile is showing, with up to two paper edges behind it. It looks like a real index card: warm matte paper with a fine border and the faintest grain, a coral rule along the top, and pale writing lines that the to-do sits on. It’s 3:2 and about 80% of the screen’s width; a long to-do wraps onto more lines and the card grows to fit. **Today** adds it to today's list and brings up the next card.
+- **Tap the card** and it opens in the same popup as on To-Day’s: its name and details to edit, its date, and three choices, **Not today**, **Today** and a small **Bin it** (with Undo). Choose one and the popup shows the next card, so you can go through the pile without leaving it; × closes it.
+- The top card of the pile is showing, with up to two paper edges behind it. It looks like a real index card: warm matte paper with a fine border and the faintest grain, a coral rule along the top, and pale writing lines that the to-do sits on. It’s 3:2 and about 80% of the screen’s width; a long to-do wraps onto more lines and the card grows to fit. **Today** adds it to today's list and brings up the next card (in the popup, or straight from the pile with a swipe).
 - **Not today** puts it straight back at the bottom of the pile.
 - The **calendar** button in the card's top right corner gives it a date (tomorrow at the earliest): *See you Tuesday! It’ll pop back into your To-Do’s then.* That day it's back on top of the pile, marked with its date.
 - You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.

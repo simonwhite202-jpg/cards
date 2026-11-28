@@ -163,6 +163,7 @@ function save(c, body) {
 
 // Move a card to another pile. A card whose date is still to come waits for it, rather than going in the pile.
 function move(c, to, opts = {}) {
+  if (to === 'today' || to === 'todo') backAtIt();
   const from = c.pile, midnight = startOfToday(), ahead = !!c.due_on && c.due_on > dateKey();
   if (to === 'todo' && ahead) to = 'later';
   if (to === 'later' && !ahead) to = 'todo';
@@ -439,6 +440,8 @@ function moreToday() {
 const REST = 'doable-rest-day';
 function restingToday() { try { return localStorage.getItem(REST) === dateKey(); } catch { return false; } }
 function restToday() { try { localStorage.setItem(REST, dateKey()); } catch {} }
+// back at it after a Nah (a card onto To-Day’s or into the To-Do’s, or a new card): finishing again asks again
+function backAtIt() { try { localStorage.removeItem(REST); } catch {} }
 
 function todayCard(c) {
   const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but Tick off
@@ -587,6 +590,7 @@ function openNewCard(to = 'today', added) {
     try {
       const { card } = await api('POST', '/api/cards', { text, notes: details.value, due_on: due, pile: to === 'today' && !due ? 'today' : undefined, date: dateKey() });
       cards.set(card.id, card);
+      backAtIt();
       d.close();
       paint();
       added?.(card);

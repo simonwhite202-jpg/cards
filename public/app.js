@@ -338,7 +338,14 @@ document.addEventListener('keydown', e => {
   if (view === 'pick' && pickPile) { e.preventDefault(); pickPile.decide(right ? 'today' : 'later'); }
   else if (view === 'home' && home?.top?.el.isConnected) { e.preventDefault(); settleTop(home.top.c, home.top.el, right ? 'done' : 'todo'); }
 });
-const yayCard = () => h('div', { class: 'card sort-card yay-card' }, h('p', {}, 'Yay, no To-Do’s!'));
+// To-Do's with nothing in it: a welcome, and a nudge to add cards (a new account gets the first-time welcome)
+function welcome() {
+  const fresh = !state.doneCount && !pile('today').length && !pile('later').length;
+  return h('div', { class: 'more welcome' },
+    h('h2', {}, fresh ? 'Welcome to Doable!' : 'Welcome back!'),
+    h('p', { class: 'hint' }, fresh ? 'Start your To-Do’s pile: tap Add a card below and write down one thing that needs doing. Add as many as you like.'
+      : 'Your To-Do’s pile is empty. Tap Add a card below for anything that needs doing.'));
+}
 
 // A picker card's words sit on its writing lines (32px apart, from below the calendar button), in the middle rows of the
 // card. A long task makes the card taller rather than its words smaller.
@@ -365,13 +372,15 @@ function showPick() {
   const firstToday = state.sortedOn !== dateKey();          // the day's first look at the pile: hello
   opened('pick');
   view = 'pick'; home = null; doneView = null;
+  const greeting = firstToday ? h('p', { class: 'pick-sub' }, hello()) : null;
   const p = cardPile({
     onEnd: picked => {
       if (view !== 'pick' || pickPile !== p) return;
       toToday();
       toast(`That’s the lot! ${picked ? `${picked} on your To-Day’s.` : 'Nothing picked. A free day.'}`);
     },
-    onEmpty: (stage, controls) => { stage.replaceChildren(yayCard()); controls.replaceChildren(); },
+    onShow: has => { if (greeting) greeting.hidden = !has; },   // an empty pile has its own welcome
+    onEmpty: (stage, controls) => { stage.replaceChildren(welcome()); controls.replaceChildren(); },
   });
   pickPile = p;
   const addBar = h('div', { class: 'add-bar' },
@@ -379,7 +388,7 @@ function showPick() {
   app.className = 'pick-view';
   app.replaceChildren(header(dateChip()), pileTiles('todo'),
     h('div', { class: 'today-head' }, h('h1', { class: 'todo-title' }, 'To-Do’s')),
-    ...(firstToday ? [h('p', { class: 'pick-sub' }, hello())] : []),
+    ...(greeting ? [greeting] : []),
     h('section', { class: 'pick-screen' }, p.stage, p.controls), addBar);
   p.show();
 }
@@ -460,20 +469,23 @@ function paint() {
   if (view === 'done' && doneView) doneView.refresh();
 }
 
-// Nothing (left) on To-Day’s. All done: Ta-Dah! and Fancy a few more?; nothing picked yet: Fancy a few? Yes goes back to
-// the pile screen, with every To-Do left, from the top. Nah wraps up the day: Doable stops asking until tomorrow (Pick more
-// on the To-Do’s tile still works). With nothing in the pile either: Ta-Dah! All done, add more or kick back (words, no card).
+// Nothing (left) on To-Day’s. With To-Do’s waiting, it says how many and asks you to pick some (Fancy a few more? once
+// you’ve done some). Yes goes back to the pile screen, with every To-Do left, from the top. Nah wraps up the day: Doable
+// stops asking until tomorrow (Pick more on the To-Do’s tile still works). With no To-Do’s either, it asks for cards
+// (or, if you’ve done some today, Ta-Dah! All done: add more or kick back).
+const todos = n => `${n} To-Do${n === 1 ? '' : '’s'}`;   // 1 To-Do, 2 To-Do’s
 function moreToday() {
-  if (!pile('todo').length) return h('div', { class: 'more' },            // nothing in the pile either: just the words
-    h('h2', {}, state.doneToday ? 'Ta-Dah! All done.' : 'Yay, no To-Do’s!'),
-    h('p', { class: 'hint' }, `If you want, add ${state.doneToday ? 'more cards' : 'a card'}, or just kick back and relax for a bit!`));
-  const done = state.doneToday > 0;
+  const done = state.doneToday > 0, waiting = pile('todo').length;
+  if (!waiting) return h('div', { class: 'more' },            // nothing in the pile either: just the words
+    h('h2', {}, done ? 'Ta-Dah! All done.' : 'A clean slate!'),
+    h('p', { class: 'hint' }, done ? 'If you want, add more cards, or just kick back and relax for a bit!'
+      : 'Nothing on To-Day’s and no To-Do’s waiting. Tap Add a card below to write one down.'));
   if (restingToday()) return h('div', { class: 'more rest' },
     h('h2', {}, done ? 'That’s a wrap.' : 'A rest day.'),
     h('p', { class: 'hint' }, done ? `${tadahs(state.doneToday)} today. See you tomorrow.` : 'Lovely. See you tomorrow.'));
   return h('div', { class: 'more' },
     h('h2', {}, done ? 'Ta-Dah! All done.' : 'Nothing on To-Day’s yet.'),
-    h('p', { class: 'hint' }, done ? 'Fancy a few more?' : 'Fancy a few?'),
+    h('p', { class: 'hint' }, done ? `${todos(waiting)} still waiting. Fancy a few more?` : `You’ve got ${todos(waiting)} waiting. Pick some for today?`),
     h('div', { class: 'more-actions' },
       h('button', { class: 'btn secondary nah', type: 'button', onclick: () => { restToday(); paint(); } }, done ? 'Nah, I’m done' : 'Nah, rest day'),
       h('button', { class: 'btn primary yes', type: 'button', onclick: () => showPick() }, 'Yes')));

@@ -123,7 +123,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .sort-card .extras { position: absolute; top: 24px; left: 24px; }
 /* the cards underneath fan out a little, like a real pile */
 /* the pile: cards 3:2 landscape, about 80% of the width (never narrower than 250px, unless the screen is) */
-.pile-stack, .stage > .yay-card { width: 80%; min-width: min(100%, 250px); }
+.pile-stack { width: 80%; min-width: min(100%, 250px); }
 .pile-stack { position: relative; container-type: inline-size; }
 .pile-stack .sort-card { position: relative; z-index: 1; }
 /* up to two paper edges behind, a few pixels down and right; the back one turned a touch */
@@ -142,9 +142,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */
-.yay-card { display: grid; place-items: center; min-height: 0; aspect-ratio: 3 / 2; padding: 24px; cursor: default; }
-.yay-card::after { display: none; }
-.yay-card p { color: var(--forest); text-align: center; }
+/* To-Do's with nothing in it: the welcome */
+.welcome { max-width: 34ch; padding-top: 18px; }
 .add-card { padding-left: 14px; padding-right: 14px; white-space: nowrap; }
 
 /* ------------------------------------------------------------ Today */
@@ -182,7 +181,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* nothing (left) on To-Day's: Ta-Dah!, and Yes to pick more from the pile */
 .more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 0 10px; text-align: center; }
 .more h2 { font: 700 24px/30px var(--display); color: var(--forest); }
-.more .hint { font-size: 16px; }
+.more .hint { font-size: 16px; text-wrap: balance; }   /* no lone word on the last line */
 .more-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 440px; margin-top: 20px; }
 .more-actions .btn { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 .today-card { display: flex; align-items: center; gap: 8px; min-height: 62px; padding: 12px 8px 10px 6px; box-shadow: 0 0 0 1px var(--border); cursor: pointer; transition: box-shadow .15s; }

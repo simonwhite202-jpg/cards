@@ -271,7 +271,7 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     stage.replaceChildren(h('div', { class: 'pile-stack' },
       ...(waiting.length > 2 ? [h('div', { class: 'card under u2' })] : []), ...(waiting.length > 1 ? [h('div', { class: 'card under u1' })] : []), el));
     current = { c: next, el };
-    fitText(el.querySelector('p'));
+    rule(el);
     drag(el);
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
     if (!controls.querySelector('.pick-actions')) controls.replaceChildren(h('div', { class: 'actions pick-actions' },
@@ -332,22 +332,19 @@ document.addEventListener('keydown', e => {
 });
 const yayCard = () => h('div', { class: 'card sort-card yay-card' }, h('p', {}, 'Yay, no To-Do’s!'));
 
-// The pile's cards are all one size (3:2), whatever's written on them: a long task gets smaller type until it fits,
-// without breaking a word.
-function fitText(p) {
-  if (!p?.isConnected) return;
-  p.style.fontSize = p.style.lineHeight = '';
-  p.style.overflowWrap = 'normal';
-  let size = parseFloat(getComputedStyle(p).fontSize);
-  while ((p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1) && size > 13) {
-    size -= 1;
-    p.style.fontSize = `${size}px`; p.style.lineHeight = `${Math.round(size * 1.22)}px`;
-  }
-  p.style.overflowWrap = '';
+// A picker card's words sit on its writing lines (32px apart, from below the calendar button), in the middle rows of the
+// card. A long task makes the card taller rather than its words smaller.
+const LINE = 32, RULED_TOP = 64, RULED_BOTTOM = 18;
+function rule(card) {
+  const p = card?.querySelector(':scope > p');
+  if (!p || !card.isConnected) return;
+  p.style.marginTop = '0px';
+  const rows = Math.floor((card.clientHeight - RULED_TOP - RULED_BOTTOM) / LINE), lines = Math.round(p.offsetHeight / LINE);
+  p.style.marginTop = `${Math.max(0, Math.floor((rows - lines) / 2)) * LINE}px`;
 }
-const fitPile = () => requestAnimationFrame(() => document.querySelectorAll('.pile-stack .sort-card p').forEach(fitText));
-addEventListener('resize', fitPile);
-document.fonts?.ready.then(fitPile);
+const rulePile = () => requestAnimationFrame(() => document.querySelectorAll('.pile-stack .sort-card').forEach(rule));
+addEventListener('resize', rulePile);
+document.fonts?.ready.then(rulePile);
 
 // ------------------------------------------------------------------ the first screen: pick today's tasks
 // Each day opens here: Hello, the date, and the pile to swipe through (cards dated for today and yesterday's unfinished
@@ -376,8 +373,8 @@ function showPick() {
     },
   });
   app.className = 'pick-view';
-  app.replaceChildren(header(dateChip()), h('section', { class: 'pick-screen' },
-    h('h1', { class: 'hello' }, ...(firstToday ? [hello()] : ['Pick today’s ', nb('To-Do’s')])),
+  app.replaceChildren(header(), h('section', { class: 'pick-screen' },
+    h('h1', { class: 'hello' }, ...(firstToday ? [hello()] : ['Pick today’s ', nb('To-Do’s')])), h('p', { class: 'date-line' }, longDate()),
     firstToday && sub, p.stage, p.controls));
   p.show();
 }
@@ -476,8 +473,8 @@ function todayCard(c) {
   el.append(grip);
   // Tick off (an empty box): tapped, the box gets its tick, the button turns leaf green and says Ta-Dah!, then the card
   // leaves the list for the Ta-Dah’s tile
-  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Tick off: ${c.text}`, onclick: () => finish(c, el, tick) },
-    h('span', { class: 'tick-mark', html: ICON.box }), h('span', { class: 'tick-label' }, 'Tick off'));
+  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Complete: ${c.text}`, onclick: () => finish(c, el, tick) },
+    h('span', { class: 'tick-mark', html: ICON.box }), h('span', { class: 'tick-label' }, 'Complete'));
   el.append(h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)), tick);
   return el;
 }
@@ -492,13 +489,13 @@ function showTop(today) {
   const el = h('div', { class: 'card sort-card today-top', role: 'button', tabindex: '0', 'aria-label': `${top.text}. Open it`,
     onclick: () => openCard(top), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(top); } } },
     h('p', {}, top.text), extras(top));
-  const done = h('button', { class: 'btn primary done-btn', type: 'button', 'aria-label': `Done: ${top.text}`, onclick: () => doneTop(top, el, done) },
-    h('span', { class: 'tick-mark', html: ICON.box }), h('span', { class: 'tick-label' }, 'Done'));
+  const done = h('button', { class: 'btn primary done-btn', type: 'button', 'aria-label': `Complete: ${top.text}`, onclick: () => doneTop(top, el, done) },
+    h('span', { class: 'tick-mark', html: ICON.box }), h('span', { class: 'tick-label' }, 'Complete'));
   home.list.className = 'today as-cards';
   home.list.replaceChildren(h('div', { class: 'stage today-stage' }, h('div', { class: 'pile-stack' },
     ...(today.length > 2 ? [h('div', { class: 'card under u2' })] : []), ...(today.length > 1 ? [h('div', { class: 'card under u1' })] : []), el)),
     h('div', { class: 'today-controls' }, done));
-  fitText(el.querySelector('p'));
+  rule(el);
   if (fresh && !calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
 }
 async function doneTop(c, el, btn) {
@@ -720,7 +717,7 @@ function openCard(c) {
   const notes = detailsField(c);
   const act = (label, cls, fn) => h('button', { class: `btn ${cls}`, type: 'button', onclick: () => { d.close(); fn(); } }, label);
   const actions = {
-    today: [act('Not today', 'secondary', () => { move(c, 'todo', { to: 'bottom' }); toast('Back in your To-Do’s'); }), act('Done', 'go', () => doneLater(c))],
+    today: [act('Not today', 'secondary', () => { move(c, 'todo', { to: 'bottom' }); toast('Back in your To-Do’s'); }), act('Mark as complete', 'go', () => doneLater(c))],
     todo: [act('Do today', 'primary', () => move(c, 'today'))],
     later: [act('Do today', 'primary', () => move(c, 'today'))],
     done: [act('Bin it', 'secondary', () => throwAway(c)), act('Put back in To-Do’s', 'primary', () => { move(c, 'todo'); toast('Back in your To-Do’s'); })],
@@ -737,7 +734,7 @@ function openCard(c) {
 function detailsField(c) {
   const el = h('textarea', { class: 'sheet-details', rows: 4, maxlength: 5000, 'aria-label': 'Details', placeholder: 'Add details' });
   el.value = c.notes || '';
-  const grow = () => { el.style.height = 'auto'; el.style.height = `${Math.max(el.scrollHeight, 96)}px`; };
+  const grow = () => { el.style.height = 'auto'; el.style.height = `${Math.max(el.scrollHeight, 128)}px`; };
   const save = () => {
     const v = el.value.replace(/[ \t]+$/gm, '').trim() || null;
     if (v === (c.notes || null)) return;

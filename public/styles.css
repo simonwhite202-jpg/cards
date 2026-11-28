@@ -47,7 +47,7 @@ h1, h2, h3, p { margin: 0; }
 svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ------------------------------------------------------------ type roles */
-.hello, .today-title, .page-title { font: 700 32px/38px var(--display); letter-spacing: -.015em; }                         /* page title */
+.hello, .today-title, .todo-title, .page-title { font: 700 32px/38px var(--display); letter-spacing: -.015em; }                         /* page title */
 .pick-title, .empty h2, .cal-nav h2, .day-head, .pop h2 { font: 600 20px/26px var(--display); }                        /* subheading */
 .card-text .t, .done-head .t { font: 600 18px/24px var(--display); }                          /* a task on a card */
 .btn, .link, .stamp, .tile-label, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
@@ -134,9 +134,12 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .stamp.yes { color: var(--forest); opacity: var(--yes, 0); rotate: 8deg; }
 .stamp.no { color: var(--muted); opacity: var(--no, 0); rotate: -8deg; }
 .sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 max(22px, env(safe-area-inset-bottom)); }
-/* the pile screen: the pile, then a nudge to tap the card (Not today and Today are in its popup) */
+/* the pile screen: the pile (Not today and Today are in the card's popup), or the list */
 .pick-view .stage { flex: none; }
-.pick-hint { margin: 0; text-align: center; color: var(--muted); font: 400 14px/20px var(--text); }
+.pick-screen .todo-list { align-self: stretch; text-align: left; }
+/* on a pile's top card: Tap to start */
+.card-hint { position: absolute; z-index: 1; top: 22px; right: 24px; color: var(--muted); font: 500 13px/18px var(--text); pointer-events: none; }
+.sort-card.dragging .card-hint { opacity: 0; }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */
@@ -151,8 +154,9 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .tile { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 6px; padding: 12px 12px 11px; border: 0; border-radius: var(--r-card);
   background: var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); text-align: left; transition: transform .15s; }
 .tile:hover { transform: translateY(-2px); }
-.tile-done { background: var(--sage); box-shadow: 0 0 0 1px var(--sage); }
-.tile[aria-current="page"] { box-shadow: 0 0 0 2px var(--forest), var(--shadow); }
+/* the tile for the screen you're on goes dark */
+.tile[aria-current="page"] { background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow); }
+.tile[aria-current="page"] .tile-action { color: var(--on-fill); }
 .tile-icon svg { width: 22px; height: 22px; }
 .tile b { justify-self: end; font: 700 24px/1 var(--display); font-variant-numeric: tabular-nums; }
 .tile-text { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
@@ -161,7 +165,9 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .tile-action svg { width: 14px; height: 14px; stroke-width: 2.4; }
 /* To-Day's heading, and the Cards / List switch */
 .today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 34px 0 18px; }
-.today-title { margin: 0; }
+.today-title, .todo-title { margin: 0; }
+/* the pile screen: the greeting (or Pick today's To-Do's) under the title */
+.pick-sub { margin: -8px 0 4px; color: var(--muted); font: 400 16px/22px var(--text); }
 .view-toggle { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--sage); }
 .view-toggle button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: none;
   color: var(--ink); font: 600 14px/1 var(--text); }
@@ -169,8 +175,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .view-toggle svg { width: 18px; height: 18px; }
 /* To-Day's as cards: the top one, with Done underneath */
 .today-stage.stage { flex: none; min-height: 0; padding: 2px 0 30px; }
-.today-top { cursor: pointer; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
-.today-hint { margin: 0; text-align: center; color: var(--muted); font: 400 14px/20px var(--text); }
+.today-top { cursor: grab; }   /* tap to open; pull right for done, left for back in the To-Do's */
 .today { display: flex; flex-direction: column; gap: 16px; }
 /* nothing (left) on To-Day's: Ta-Dah!, and Yes to pick more from the pile */
 .more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 0 10px; text-align: center; }

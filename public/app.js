@@ -36,6 +36,8 @@ const ICON = {
   dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>',
   clipboard: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4.5" width="13" height="16" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="m9.2 12.8 2 2 3.8-4.2"/></svg>',
   topile: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v10.5M7.5 9.5 12 14l4.5-4.5"/><path d="M4 13.5v3.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-3.5"/></svg>',
+  // an empty box to tick off; its tick draws itself in when tapped
+  box: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path class="tk" d="m8 12.4 2.8 2.8L16.2 9.4"/></svg>',
   bin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5"/></svg>',
   cards: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="17" width="20" height="20" rx="3" transform="rotate(-8 19 27)"/><rect x="17" y="19" width="20" height="20" rx="3" transform="rotate(6 27 29)"/><path d="M24 6v5M15 8.5l2.5 4M33 8.5l-2.5 4"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
@@ -418,10 +420,11 @@ function paint() {
 }
 
 function todayCard(c) {
-  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but Done
-  // Done (with a tick): tapped, it turns leaf green and says Ta-Dah!, then the card flies onto the Ta-Dah’s tile
-  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) },
-    h('span', { class: 'tick-mark', html: ICON.check }), h('span', { class: 'tick-label' }, 'Done'));
+  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but Tick off
+  // Tick off (an empty box): tapped, the box gets its tick, the button turns leaf green and says Ta-Dah!, then the card
+  // leaves the list for the Ta-Dah’s tile
+  const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Tick off: ${c.text}`, onclick: () => finish(c, el, tick) },
+    h('span', { class: 'tick-mark', html: ICON.box }), h('span', { class: 'tick-label' }, 'Tick off'));
   el.append(h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)), tick);
   return el;
 }

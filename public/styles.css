@@ -146,13 +146,18 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .today-card:hover { box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); }
 .card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none;
   text-align: left; overflow-wrap: anywhere; }
-/* Done: the button on each of today’s cards, dark like the other filled buttons, with a tick. Tapped, it turns leaf green and says Ta-Dah! */
-.tick { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px 0 13px; border: 0; border-radius: var(--r);
-  background: var(--forest); color: var(--white); font: 600 15px/1 var(--text); white-space: nowrap; transition: background .15s, transform .1s; }
+/* Tick off: the button on each of today's cards. An empty box and a verb, so it reads as something to do, not a status.
+   Tapped, the box gets its tick, the button turns leaf green and says Ta-Dah! */
+.tick { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: var(--r);
+  background: var(--forest); color: var(--white); font: 600 15px/1 var(--text); white-space: nowrap; transition: background .2s, transform .1s; }
+.tick:hover { background: color-mix(in srgb, var(--forest) 88%, var(--white)); }
 .tick:active { transform: scale(.96); }
 .tick-mark { display: inline-grid; }
-.tick svg { width: 17px; height: 17px; stroke-width: 2.8; }
+.tick svg { width: 20px; height: 20px; stroke-width: 2.2; }
+.tick .tk { stroke-width: 2.6; stroke-dasharray: 13; stroke-dashoffset: 13; transition: stroke-dashoffset .25s ease-out .05s; }
 .tick.on { background: var(--leaf); }
+.tick.on .tk { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .tick .tk { transition: none; } }
 
 /* a card's date, and a mark when it has details */
 .extras { display: flex; align-items: center; gap: 8px; }

@@ -214,9 +214,9 @@ function goToday() { if (view === 'pick') markSorted(); showHome(); }
 window.addEventListener('popstate', () => { if (view === 'pick' || view === 'done') goToday(); });
 
 // ------------------------------------------------------------------ the first screen: pick today's tasks
-// One card at a time from the top of the To do pile. Today adds it to today's cards; Not today offers Back to To do
-// (the bottom of the pile), Pick a date (held until then) or Throw away. The end of the pile goes to Today, and so does
-// Today in the ••• menu. An empty pile offers Add a card. Also opened from the To do pile on Today, to pick more.
+// One card at a time from the top of the To do pile. Today adds it to today's cards; Not today puts it back at the bottom
+// of the pile; the date button on the card holds it until a date (it's back on the pile that day). The end of the pile
+// goes to Today, and so does Today in the ••• menu. An empty pile offers Add a card. Also opened from the To do tile.
 let pickKeys = null;
 function showPick() {
   document.querySelectorAll('dialog').forEach(d => d.close());
@@ -234,7 +234,7 @@ function showPick() {
     firstToday && sub, stage, controls));
   pickKeys = e => {
     if (e.key === 'ArrowRight') { e.preventDefault(); decide('today'); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); notNow(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); decide('later'); }
   };
   show();
 
@@ -250,7 +250,11 @@ function showPick() {
     }
     sub.hidden = false;
     if (current && current.c === next) return;
+    const when = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
+    when.addEventListener('change', () => { if (when.value && current?.c === next) decide('date', when.value); });
     const el = h('div', { class: 'card sort-card' }, h('p', {}, next.text), extras(next),
+      h('span', { class: 'picker card-date' }, h('button', { class: 'date-btn', type: 'button', 'aria-label': 'Add a date', html: ICON.cal,
+        onclick: () => openPicker(when) }), when),
       h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
     // the cards underneath are the top card's size, fanned out behind it
     stage.replaceChildren(h('div', { class: 'pile-stack' },
@@ -259,11 +263,9 @@ function showPick() {
     drag(el);
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
     if (!controls.querySelector('.actions')) controls.replaceChildren(h('div', { class: 'actions' },
-      h('button', { class: 'btn secondary', type: 'button', onclick: notNow }, 'Not today'),
+      h('button', { class: 'btn secondary', type: 'button', onclick: () => decide('later') }, 'Not today'),
       h('button', { class: 'btn primary', type: 'button', onclick: () => decide('today') }, 'Today')));
   }
-  function notNow() { if (!busy && current) notToday((kind, date) => decide(kind, date)); }
-
   async function decide(kind, date) {
     if (busy || !current) return;
     busy = true;
@@ -278,7 +280,6 @@ function showPick() {
     if (kind === 'today') { move(c, 'today'); picked++; markSorted(); }  // today's tasks are chosen: from now on, open on Today
     else if (kind === 'later') move(c, 'todo', { to: 'bottom' });        // to the bottom of the pile, like a real card
     else if (kind === 'date') setDate(c, date);                          // held until then
-    else throwAway(c);
     busy = false; current = null;
     show();
   }
@@ -290,10 +291,10 @@ function showPick() {
     if (finished) toast(`That’s the whole pile. ${picked ? `${plural(picked, 'card')} for today.` : 'Nothing picked for today.'}`);
   }
 
-  // swipe right for Today; left for Not today's choices
+  // swipe right for Today; left for Not today
   function drag(el) {
     let x0 = null, dx = 0;
-    el.addEventListener('pointerdown', e => { if (e.button || busy) return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
+    el.addEventListener('pointerdown', e => { if (e.button || busy || e.target.closest('.card-date')) return; x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
     el.addEventListener('pointermove', e => {
       if (x0 == null) return;
       dx = e.clientX - x0;
@@ -305,10 +306,10 @@ function showPick() {
       if (x0 == null) return;
       x0 = null; el.classList.remove('dragging');
       if (dx > 90) return decide('today');
+      if (dx < -90) return decide('later');
       el.animate([{ transform: el.style.transform || 'none' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
       el.style.transform = '';
       el.style.setProperty('--yes', 0); el.style.setProperty('--no', 0);
-      if (dx < -90) notNow();
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
@@ -317,17 +318,6 @@ function showPick() {
 document.addEventListener('keydown', e => {
   if (view === 'pick' && pickKeys && !document.querySelector('dialog[open]') && !e.target.closest('input, textarea')) pickKeys(e);
 });
-
-// Not today: back to the bottom of the To do pile, held until a date, or thrown away. then(kind, date) does it.
-function notToday(then) {
-  const when = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
-  when.addEventListener('change', () => { if (when.value) { d.close(); then('date', when.value); } });
-  const option = (icon, label, fn) => h('button', { class: 'option', type: 'button', onclick: fn }, h('span', { html: ICON[icon] }), label);
-  const d = upSheet('choice-sheet', h('h2', {}, 'Not today'),
-    option('back', 'Back to To do', () => { d.close(); then('later'); }),
-    h('span', { class: 'picker' }, option('cal', 'Pick a date', () => openPicker(when)), when),
-    h('button', { class: 'btn quiet', type: 'button', onclick: () => { d.close(); then('bin'); } }, 'Throw away'));
-}
 
 // Add a card (when the pile is empty): the writing box in a sheet; each card goes on top of the pile.
 function openAdd(added) {
@@ -528,7 +518,7 @@ const upSheet = (cls, ...content) => modal(`up-sheet ${cls}`, h('div', { class: 
 const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'aria-label': label, html: ICON.close, onclick: fn });
 
 // A card's sheet (tap a card in Today, or a search result): × and the date button at the top; the name and details, both
-// editable (saved as you tap away); then Not today and Done.
+// editable (saved as you tap away); then Not today (back on the To do pile) and Done, and a small Throw away.
 function openCard(c) {
   const field = h('textarea', { class: 'sheet-name', rows: 1, maxlength: 500, 'aria-label': 'Name', enterkeyhint: 'done' });
   field.value = c.text;
@@ -539,8 +529,7 @@ function openCard(c) {
   const notes = detailsField(c);
   const act = (label, cls, fn) => h('button', { class: `btn ${cls}`, type: 'button', onclick: () => { d.close(); fn(); } }, label);
   const actions = {
-    today: [act('Not today', 'secondary', () => notToday((kind, date) => kind === 'later' ? (move(c, 'todo', { to: 'bottom' }), toast('Back on your To do pile'))
-      : kind === 'date' ? setDate(c, date) : throwAway(c))), act('Done', 'go', () => doneLater(c))],
+    today: [act('Not today', 'secondary', () => { move(c, 'todo', { to: 'bottom' }); toast('Back on your To do pile'); }), act('Done', 'go', () => doneLater(c))],
     todo: [act('Do today', 'primary', () => move(c, 'today'))],
     later: [act('Do today', 'primary', () => move(c, 'today'))],
     done: [act('Put back in To do', 'primary', () => { move(c, 'todo'); toast('Back on your To do pile'); })],
@@ -548,7 +537,8 @@ function openCard(c) {
   const d = upSheet('card-sheet',
     h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), c.pile !== 'done' && dateButton(c, () => d.close())),
     h('div', { class: 'card name-box' }, field), h('div', { class: 'details-box' }, notes.el),
-    h('div', { class: 'actions' }, actions));
+    h('div', { class: 'actions' }, actions),
+    c.pile !== 'done' && h('button', { class: 'btn quiet throw', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Throw away'));
   d.addEventListener('close', () => { rename(c, field.value); notes.save(); });
   requestAnimationFrame(() => { grow(); notes.grow(); });
 }

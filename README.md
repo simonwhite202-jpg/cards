@@ -15,10 +15,8 @@ Every screen has the logo at the top left and a **•••** menu at the top ri
 The first time you open Doable each day: *Hello, welcome to your day*, the date, and **Pick today's tasks** above your To do pile.
 
 - The top card of the pile is showing, with the pile fanned out underneath. **Today** adds it to today's list and brings up the next card.
-- **Not today** slides up a choice:
-  - **Back to To do** puts the card at the bottom of the pile;
-  - **Pick a date** holds it until that day (tomorrow at the earliest). That day it's back on top of your To do pile, marked with its date;
-  - **Throw away** removes it (with Undo).
+- **Not today** puts it straight back at the bottom of the To do pile.
+- The **calendar** button in the card's top right corner gives it a date (tomorrow at the earliest). It's put away until then, and that day it's back on top of your To do pile, marked with its date.
 - You can also swipe: right for Today, left for Not today. On a computer, use the → and ← keys.
 - At the end of the pile, or with **Today** in the ••• menu, you go to the Today screen.
 - Once you've picked a card for today, Doable opens straight on your Today list for the rest of the day, even if you close it part-way through the pile. (If you open it and pick nothing, it shows the pile again next time.) To pick more, tap the **To do** tile.
@@ -35,7 +33,8 @@ The first time you open Doable each day: *Hello, welcome to your day*, the date,
 **A card's sheet.** Tap anywhere on a card in Today (except its circle) and its sheet slides up:
 - **×** at the top left closes it; the **calendar** button at the top right holds the card until a date, or changes its date (a × beside a date takes it off);
 - its **name** and **details** (a number to call, what to ask, anything that helps) are editable, and save as soon as you tap away;
-- **Not today** (the same choice as above) or **Done**.
+- **Not today** (straight back on the To do pile) or **Done**;
+- a small **Throw away** link at the bottom removes the card (with Undo).
 
 A small lines icon on a card shows it has details.
 

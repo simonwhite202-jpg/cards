@@ -27,7 +27,8 @@ The first time you open Doable each day: *Hello, welcome to your day*, the date,
 - The date, then two tiles:
   - **To do,** with how many cards are in the pile. Tap it to pick from the pile again.
   - **Done,** with how many you've done today (0 if none yet). Tap it for Done history.
-- **Today:** the cards you picked. Tap the circle on the right to tick a card off: it flies onto the Done tile, with **Undo** for a few seconds.
+- **Today:** the cards you picked. Tap the circle at the bottom right to tick a card off: it flies onto the Done tile, with **Undo** for a few seconds.
+- **When there's nothing left for today,** the rest of your To do pile is there instead, to pick from with **Not today** and **Today** (Not today goes round the pile). Once you've completed everything you picked, it says *Well done! You've completed all your tasks. Add more?* above the pile.
 - At the bottom, **Add a card**: type and tap **+** (or press Enter), or tap the microphone and say it. New cards go on the To do pile; the note that pops up has **Do today** if it's for today.
 
 **A card's sheet.** Tap anywhere on a card in Today (except its circle) and its sheet slides up:
@@ -37,6 +38,8 @@ The first time you open Doable each day: *Hello, welcome to your day*, the date,
 - a small **Throw away** link at the bottom removes the card (with Undo).
 
 A small lines icon on a card shows it has details.
+
+**Every card is the same size:** A5 landscape, the full width of the screen. A long task gets smaller type so it all fits on the card.
 
 ## Done history
 

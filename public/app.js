@@ -11,7 +11,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // talk
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const cards = new Map();                     // every card we know about, by id: all those not done yet, and the done ones loaded so far
-const state = { email: null, doneCount: 0, doneToday: 0, returned: null, loadedOn: null, sortedOn: null, hasPassword: true };
+const state = { email: null, doneCount: 0, doneToday: 0, loadedOn: null, sortedOn: null, hasPassword: true };
 let view = null;                             // the screen showing: 'pick' (the first screen), 'home' (Today), 'done' (Done history) or 'signin'
 let home = null;                             // the parts of the Today screen that change, while it's showing
 let doneView = null;                         // Done history's refresh, while it's showing
@@ -109,7 +109,6 @@ async function load() {
   state.doneCount = data.doneCount;
   state.doneToday = data.doneToday;
   state.loadedOn = dateKey();
-  if (data.returned) state.returned = { on: dateKey(), n: data.returned };
   state.sortedOn = data.sortedOn;
   state.hasPassword = data.hasPassword;
   route();
@@ -213,82 +212,64 @@ function toToday() {
 function goToday() { if (view === 'pick') markSorted(); showHome(); }
 window.addEventListener('popstate', () => { if (view === 'pick' || view === 'done') goToday(); });
 
-// ------------------------------------------------------------------ the first screen: pick today's tasks
-// One card at a time from the top of the To do pile. Today adds it to today's cards; Not today puts it back at the bottom
-// of the pile; the date button on the card holds it until a date (it's back on the pile that day). The end of the pile
-// goes to Today, and so does Today in the ••• menu. An empty pile offers Add a card. Also opened from the To do tile.
-let pickKeys = null;
-function showPick() {
-  document.querySelectorAll('dialog').forEach(d => d.close());
-  const firstToday = state.sortedOn !== dateKey();          // the day's first look at the pile: hello
-  opened('pick');
-  view = 'pick'; home = null; doneView = null;
+// ------------------------------------------------------------------ the pile
+// The top card of the To do pile, fanned out over the rest, with Not today and Today underneath. Today adds it to today's
+// cards; Not today puts it back at the bottom of the pile; the date button in its corner holds it until a date (it's back
+// on the pile that day). Swipe right for Today, left for Not today; on a computer, the → and ← keys.
+// It's on the first screen, and on Today whenever there's nothing left for today.
+//   onEnd(picked): called once every card has been decided (the first screen goes on to Today). Without it, the pile
+//     goes round again, like flicking through a real one.
+//   onEmpty(stage, controls): what an empty pile looks like.
+//   onShow(hasCard): whether there's a card showing.
+function cardPile({ onEnd, onEmpty, onShow }) {
   const seen = new Set();                                   // cards already decided this time round
-  let picked = 0, decided = 0, busy = false, current = null;
-  const sub = h('h2', { class: 'pick-title' }, 'Pick today’s tasks');
-  const stage = h('div', { class: 'stage' });
-  const controls = h('div', { class: 'sort-controls' });
-  app.className = 'pick-view';
-  app.replaceChildren(header(), h('section', { class: 'pick-screen' },
-    h('h1', { class: 'hello' }, firstToday ? 'Hello, welcome to your day' : 'Pick today’s tasks'), h('p', { class: 'date-line' }, longDate()),
-    firstToday && sub, stage, controls));
-  pickKeys = e => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); decide('today'); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); decide('later'); }
-  };
-  show();
+  let picked = 0, busy = false, current = null;
+  const stage = h('div', { class: 'stage' }), controls = h('div', { class: 'sort-controls' });
 
   function show() {
-    if (view !== 'pick') return;
-    const waiting = pile('todo').filter(c => !seen.has(c.id)), next = waiting[0];
-    if (!next) {
-      if (decided) return leave(true);                      // the whole pile's been through
-      current = null; sub.hidden = true;
-      stage.replaceChildren(h('div', { class: 'empty-pile', role: 'img', 'aria-label': 'Your pile is empty' }, h('span', { html: ICON.cards })));
-      controls.replaceChildren(h('button', { class: 'btn primary add-card', type: 'button', onclick: () => openAdd(show) }, h('span', { html: ICON.plus }), 'Add a card'));
-      return;
+    let waiting = pile('todo').filter(c => !seen.has(c.id));
+    if (!waiting.length && seen.size) {
+      if (onEnd) return onEnd(picked);                      // the whole pile's been through
+      seen.clear(); waiting = pile('todo');                 // round again
     }
-    sub.hidden = false;
+    const next = waiting[0];
+    onShow?.(!!next);
+    if (!next) { current = null; return onEmpty(stage, controls); }
     if (current && current.c === next) return;
     const when = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
     when.addEventListener('change', () => { if (when.value && current?.c === next) decide('date', when.value); });
-    const el = h('div', { class: 'card sort-card' }, h('p', {}, next.text), extras(next),
+    const el = h('div', { class: 'card fixed sort-card' }, h('p', { class: 'fit' }, next.text), extras(next),
       h('span', { class: 'picker card-date' }, h('button', { class: 'date-btn', type: 'button', 'aria-label': 'Add a date', html: ICON.cal,
         onclick: () => openPicker(when) }), when),
       h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
-    // the cards underneath are the top card's size, fanned out behind it
+    // the cards underneath are the same size, fanned out behind it
     stage.replaceChildren(h('div', { class: 'pile-stack' },
       ...(waiting.length > 2 ? [h('div', { class: 'card under u2' })] : []), ...(waiting.length > 1 ? [h('div', { class: 'card under u1' })] : []), el));
     current = { c: next, el };
+    fitCard(el);
     drag(el);
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
     if (!controls.querySelector('.actions')) controls.replaceChildren(h('div', { class: 'actions' },
       h('button', { class: 'btn secondary', type: 'button', onclick: () => decide('later') }, 'Not today'),
       h('button', { class: 'btn primary', type: 'button', onclick: () => decide('today') }, 'Today')));
   }
+
   async function decide(kind, date) {
     if (busy || !current) return;
     busy = true;
     const { c, el } = current, dir = { today: 1, later: -1 }[kind] || 0;
-    seen.add(c.id); decided++;
+    seen.add(c.id);
     if (!calm.matches) {
       await el.animate([{ transform: el.style.transform || 'none' },
         dir ? { transform: `translate(${dir * 110}vw, -30px) rotate(${dir * 16}deg)` }
-          : { transform: kind === 'date' ? 'translateY(-50px) scale(.85)' : 'translateY(60px) scale(.85)', opacity: 0 }],
+          : { transform: 'translateY(-50px) scale(.85)', opacity: 0 }],
       { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
     }
-    if (kind === 'today') { move(c, 'today'); picked++; markSorted(); }  // today's tasks are chosen: from now on, open on Today
+    busy = false; current = null;
+    if (kind === 'today') { picked++; move(c, 'today'); markSorted(); }  // today's tasks are chosen: from now on, open on Today
     else if (kind === 'later') move(c, 'todo', { to: 'bottom' });        // to the bottom of the pile, like a real card
     else if (kind === 'date') setDate(c, date);                          // held until then
-    busy = false; current = null;
     show();
-  }
-
-  function leave(finished) {
-    if (view !== 'pick') return;
-    pickKeys = null;
-    toToday();
-    if (finished) toast(`That’s the whole pile. ${picked ? `${plural(picked, 'card')} for today.` : 'Nothing picked for today.'}`);
   }
 
   // swipe right for Today; left for Not today
@@ -314,10 +295,46 @@ function showPick() {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   }
+
+  return { stage, controls, show, decide };
 }
+// the → and ← keys decide the card showing, on whichever screen has the pile
 document.addEventListener('keydown', e => {
-  if (view === 'pick' && pickKeys && !document.querySelector('dialog[open]') && !e.target.closest('input, textarea')) pickKeys(e);
+  const p = view === 'pick' ? pickPile : view === 'home' && home?.pile.el.isConnected ? home.pile : null;
+  if (!p || document.querySelector('dialog[open]') || e.target.closest('input, textarea')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); p.decide('today'); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); p.decide('later'); }
 });
+const emptyPile = () => h('div', { class: 'empty-pile', role: 'img', 'aria-label': 'Your pile is empty' }, h('span', { html: ICON.cards }));
+
+// ------------------------------------------------------------------ the first screen: pick today's tasks
+// Hello, the date, and the pile. The end of the pile goes to Today, and so does Today in the ••• menu. An empty pile
+// offers Add a card. Also opened from the To do tile, to pick more.
+let pickPile = null;
+function showPick() {
+  document.querySelectorAll('dialog').forEach(d => d.close());
+  const firstToday = state.sortedOn !== dateKey();          // the day's first look at the pile: hello
+  opened('pick');
+  view = 'pick'; home = null; doneView = null;
+  const sub = h('h2', { class: 'pick-title' }, 'Pick today’s tasks');
+  const p = pickPile = cardPile({
+    onShow: has => { sub.hidden = !has; },
+    onEnd: picked => {
+      if (view !== 'pick' || pickPile !== p) return;
+      toToday();
+      toast(`That’s the whole pile. ${picked ? `${plural(picked, 'card')} for today.` : 'Nothing picked for today.'}`);
+    },
+    onEmpty: (stage, controls) => {
+      stage.replaceChildren(emptyPile());
+      controls.replaceChildren(h('button', { class: 'btn primary add-card', type: 'button', onclick: () => openAdd(p.show) }, h('span', { html: ICON.plus }), 'Add a card'));
+    },
+  });
+  app.className = 'pick-view';
+  app.replaceChildren(header(), h('section', { class: 'pick-screen' },
+    h('h1', { class: 'hello' }, firstToday ? 'Hello, welcome to your day' : 'Pick today’s tasks'), h('p', { class: 'date-line' }, longDate()),
+    firstToday && sub, p.stage, p.controls));
+  p.show();
+}
 
 // Add a card (when the pile is empty): the writing box in a sheet; each card goes on top of the pile.
 function openAdd(added) {
@@ -327,6 +344,7 @@ function openAdd(added) {
 }
 
 // ------------------------------------------------------------------ Today: the date, the two piles, today's cards, the writing box
+// With nothing (left) for today, the pile is there instead, to pick from.
 function showHome() {
   document.querySelectorAll('dialog').forEach(d => d.close());
   const todoDeck = tile('todo'), doneDeck = tile('done');
@@ -336,11 +354,20 @@ function showHome() {
     fly({ getBoundingClientRect: () => from }, home.todoDeck, h('div', { class: 'card ghost-new' }, card.text)).then(paint);
     toast('On your To do pile', { label: 'Do today', run: () => move(card, 'today') });
   });
+  const rest = cardPile({ onEmpty: (stage, controls) => {
+    stage.replaceChildren(emptyPile());
+    controls.replaceChildren(h('p', { class: 'hint' }, 'Your To do pile is empty. Add a card below.'));
+  } });
+  // when everything picked for today is done: well done, and the pile below to add more
+  const praise = h('p', { class: 'hint' });
+  rest.well = h('div', { class: 'well-done' }, h('h2', {}, 'Well done!'), praise);
+  rest.praise = praise;
+  rest.el = h('div', { class: 'home-pile' }, rest.well, rest.stage, rest.controls);
   app.replaceChildren(header(), dateLine, h('nav', { class: 'tiles', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el),
     h('h1', { class: 'today-title', id: 'today-title' }, 'Today'), list, write.el);
   app.className = 'home';
   view = 'home'; doneView = null;
-  home = { todoDeck, doneDeck, dateLine, list, write };
+  home = { todoDeck, doneDeck, dateLine, list, write, pile: rest };
   paint();
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) write.field.focus();   // on a computer, just start typing
 }
@@ -358,19 +385,27 @@ function tile(name) {
 
 function paint() {
   if (view === 'home' && home) {
-    const todo = pile('todo'), today = pile('today').filter(c => !c.leaving);
-    home.todoDeck.set(todo.length);
+    const today = pile('today').filter(c => !c.leaving);
+    home.todoDeck.set(pile('todo').length);
     home.doneDeck.set(state.doneToday);
     home.dateLine.textContent = longDate();
-    home.list.replaceChildren(...(today.length ? today.map(todayCard) : [emptyToday(todo.length)]));
+    if (today.length) {
+      home.list.replaceChildren(...today.map(todayCard));
+      home.list.querySelectorAll('.card.fixed').forEach(fitCard);
+    } else {                                                 // nothing left for today: the rest of the pile, to pick from
+      if (!home.pile.el.isConnected) home.list.replaceChildren(home.pile.el);
+      home.pile.well.hidden = !state.doneToday;
+      home.pile.praise.textContent = `You’ve completed all your tasks.${pile('todo').length ? ' Add more?' : ''}`;
+      home.pile.show();
+    }
   }
   if (view === 'done' && doneView) doneView.refresh();
 }
 
 function todayCard(c) {
-  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but the tick
+  const el = h('article', { class: 'card fixed today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but the tick
   const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) }, h('span', { html: ICON.check }));
-  el.append(h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)), tick);
+  el.append(h('button', { class: 'card-text fit', type: 'button' }, h('span', { class: 't' }, c.text)), h('div', { class: 'card-foot' }, extras(c), tick));
   return el;
 }
 const chip = c => c.due_on ? h('span', { class: 'chip' }, h('span', { html: ICON.cal }), shortDay(c.due_on)) : '';
@@ -378,20 +413,20 @@ const noteMark = c => c.notes ? h('span', { class: 'note-mark', title: 'Has deta
 // what's on a card besides its name: its date, and a mark if it has details
 const extras = c => (c.due_on || c.notes) ? h('span', { class: 'extras' }, chip(c), noteMark(c)) : '';
 
-function emptyToday(todoCount) {
-  const box = h('div', { class: 'empty' });
-  const back = state.returned?.on === dateKey() ? state.returned.n : 0;
-  const more = todoCount ? ' Tap To do to pick more.' : '';
-  if (!todoCount && !state.doneCount)
-    box.append(h('h2', {}, 'Start with a card'), h('p', {}, SR ? 'Add a task below, or tap the microphone and say it. One task per card.' : 'Add a task below. One task per card.'));
-  else if (state.doneToday)
-    box.append(h('h2', {}, 'All done for today'), h('p', {}, `You did ${state.doneToday} today.${more}`));
-  else if (todoCount)
-    box.append(h('h2', {}, 'Nothing for today yet'),
-      h('p', {}, back ? `New day. ${back === 1 ? 'Yesterday’s card is' : `Yesterday’s ${back} cards are`} back on top of your pile.${more}` : 'Tap To do to pick what you can do today.'));
-  else box.append(h('h2', {}, 'Your pile is empty'), h('p', {}, 'Add a card below whenever something comes up.'));
-  return box;
+// Every card is the same size, A5 landscape, whatever's written on it: a long task gets smaller type until it fits.
+function fitCard(card) {
+  const box = card.querySelector('.fit');
+  if (!box || !card.isConnected) return;
+  box.style.fontSize = box.style.lineHeight = '';
+  let size = parseFloat(getComputedStyle(box).fontSize);
+  while (box.scrollHeight > box.clientHeight + 1 && size > 14) {
+    size -= 1;
+    box.style.fontSize = `${size}px`; box.style.lineHeight = `${Math.round(size * 1.22)}px`;
+  }
 }
+const fitCards = () => requestAnimationFrame(() => document.querySelectorAll('.card.fixed').forEach(fitCard));
+addEventListener('resize', fitCards);
+document.fonts?.ready.then(fitCards);
 
 // Tick a card off: it flies to the Done pile.
 async function finish(c, el, tick) {
@@ -522,10 +557,8 @@ const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'ar
 function openCard(c) {
   const field = h('textarea', { class: 'sheet-name', rows: 1, maxlength: 500, 'aria-label': 'Name', enterkeyhint: 'done' });
   field.value = c.text;
-  const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight}px`; };
-  field.addEventListener('input', grow);
   field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); field.blur(); } });
-  field.addEventListener('blur', () => { if (!tidyText(field.value)) field.value = c.text; else if (rename(c, field.value)) toast('Saved'); grow(); });
+  field.addEventListener('blur', () => { if (!tidyText(field.value)) field.value = c.text; else if (rename(c, field.value)) toast('Saved'); });
   const notes = detailsField(c);
   const act = (label, cls, fn) => h('button', { class: `btn ${cls}`, type: 'button', onclick: () => { d.close(); fn(); } }, label);
   const actions = {
@@ -536,11 +569,11 @@ function openCard(c) {
   }[c.pile];
   const d = upSheet('card-sheet',
     h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), c.pile !== 'done' && dateButton(c, () => d.close())),
-    h('div', { class: 'card name-box' }, field), h('div', { class: 'details-box' }, notes.el),
+    h('div', { class: 'card fixed name-box' }, field), h('div', { class: 'details-box' }, notes.el),
     h('div', { class: 'actions' }, actions),
     c.pile !== 'done' && h('button', { class: 'btn quiet throw', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Throw away'));
   d.addEventListener('close', () => { rename(c, field.value); notes.save(); });
-  requestAnimationFrame(() => { grow(); notes.grow(); });
+  requestAnimationFrame(() => notes.grow());
 }
 // a card's details: editable, saved when you tap away
 function detailsField(c) {
@@ -719,7 +752,7 @@ function hideToast() {
 // steps: 'signin', 'create' (a new account), 'forgot' (email a code) and 'reset' (the code, and a new password)
 function showSignIn(step = 'signin', email = '', note = '') {
   document.querySelectorAll('dialog').forEach(d => d.close());
-  view = 'signin'; home = null; doneView = null; cards.clear(); state.email = null; state.returned = null; state.sortedOn = null;
+  view = 'signin'; home = null; doneView = null; cards.clear(); state.email = null; state.sortedOn = null;
   const msg = h('p', { class: 'form-msg', role: 'alert' }, note);
   const brand = h('div', { class: 'brand' }, logo('h1'), h('p', {}, 'One task per card.'));
   const emailField = h('input', { class: 'field', type: 'email', name: 'email', autocomplete: 'username', inputmode: 'email', autocapitalize: 'off',

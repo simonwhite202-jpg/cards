@@ -39,7 +39,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 /* ------------------------------------------------------------ type roles */
 .hello, .today-title, .page-title { font: 700 32px/38px var(--display); letter-spacing: -.015em; }                         /* page title */
 .pick-title, .empty h2, .cal-nav h2, .day-head, .up-sheet h2 { font: 600 20px/26px var(--display); }                        /* subheading */
-.card-text .t, .done-head .t, .composer textarea, .ghost-new { font: 600 18px/24px var(--display); }                          /* a task on a card */
+.done-head .t, .composer textarea, .ghost-new { font: 600 18px/24px var(--display); }                          /* a task on a card */
 .btn, .link, .stamp, .tile-label, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
 .date-line { display: inline-block; justify-self: start; align-self: flex-start; padding: 6px 16px; border-radius: 999px; background: var(--mint);
   font: 400 16px/24px var(--text); color: var(--ink); }
@@ -84,6 +84,9 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 /* ------------------------------------------------------------ cards: warm paper, with a coral edge along the top */
 .card { position: relative; background: var(--paper); border-radius: var(--r-card); box-shadow: 0 0 0 1px var(--border), var(--shadow); overflow: hidden; }
 .card::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--rule); }
+/* every card is the same size: the full width, A5 landscape; the task's type shrinks to fit (fitCard) */
+.card.fixed { width: 100%; aspect-ratio: 210 / 148; }
+.fit { flex: 0 1 auto; min-height: 0; overflow: hidden; font: 700 28px/34px var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
 
 /* ------------------------------------------------------------ the first screen: pick today's tasks */
 .pick-screen { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -93,11 +96,11 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .stage, .sort-controls { align-self: stretch; }
 .stage { flex: 1; display: grid; place-items: start center; min-height: 260px; padding: 24px 0 34px; }
 .stage > * { grid-area: 1 / 1; }
-.sort-card { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; width: 100%; min-height: 136px; padding: 28px 24px 22px;
+.sort-card { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 28px 24px 22px;
   box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); text-align: left; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .sort-card::before { height: 6px; }
 .sort-card.dragging { cursor: grabbing; }
-.sort-card p { margin-right: 40px; font: 700 28px/34px var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sort-card p { margin-right: 40px; }
 /* the date button in the card's top right corner: hold it until a date */
 .sort-card .card-date { position: absolute; top: 16px; right: 14px; }
 .card-date .date-btn { height: 42px; min-width: 42px; padding: 0 10px; }
@@ -114,7 +117,7 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .sort-controls { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 0 max(22px, env(safe-area-inset-bottom)); }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
-.empty-pile { position: relative; display: grid; place-items: center; width: min(100%, 300px); aspect-ratio: 1 / .9; border: 2px dashed var(--border); border-radius: 20px; color: var(--control); }
+.empty-pile { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 210 / 148; border: 2px dashed var(--border); border-radius: 20px; color: var(--control); }
 .empty-pile svg { width: 76px; height: 76px; stroke-width: 1.6; }
 .empty-pile::before, .empty-pile::after { content: ''; position: absolute; left: 12px; right: 12px; height: 12px; border: 2px dashed var(--border); border-top: 0; border-radius: 0 0 16px 16px; }
 .empty-pile::before { bottom: -14px; }
@@ -133,10 +136,17 @@ dialog.menu::backdrop { background: rgba(23, 37, 31, .12); }
 .tile b { font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
 .today-title { margin: 30px 0 14px; }
 .today { display: flex; flex-direction: column; gap: 14px; }
-.today-card { display: flex; align-items: center; gap: 8px; min-height: 76px; padding: 18px 10px 14px 20px; cursor: pointer; transition: box-shadow .15s; }
+.home-pile .stage { flex: none; min-height: 0; padding: 2px 0 34px; }
+.home-pile .sort-controls { padding-bottom: 8px; }
+.home-pile .hint { margin-top: -4px; text-align: center; }
+.well-done { margin: 2px 0 18px; text-align: center; }
+.well-done h2 { font: 700 24px/30px var(--display); color: var(--forest); }
+.well-done .hint { margin-top: 4px; font-size: 16px; }
+.today-card { display: flex; flex-direction: column; padding: 26px 12px 10px 24px; cursor: pointer; transition: box-shadow .15s; }
 .today-card:hover { box-shadow: 0 0 0 1px var(--border), var(--shadow-lift); }
-.card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none;
-  text-align: left; overflow-wrap: anywhere; }
+.card-text { display: block; padding: 0 12px 0 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.card-foot { flex: none; display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; min-height: 48px; }
+.card-foot .tick { margin-left: auto; }
 /* tick circles, on the right; forest when ticked */
 .tick { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: transparent; }
 .tick span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.8px solid var(--control); background: var(--paper);
@@ -200,7 +210,8 @@ dialog.up-sheet { position: fixed; inset: auto 0 0; width: min(100%, 560px); max
 .date-clear svg { width: 18px; height: 18px; }
 .picker { position: relative; display: inline-flex; }
 .picker input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
-.name-box { padding: 22px 18px 16px; }
+.name-box { display: flex; padding: 26px 22px 16px; }
+.name-box .sheet-name { flex: 1; overflow-y: auto; font: 700 28px/34px var(--display); letter-spacing: -.01em; }
 .sheet-name { display: block; width: 100%; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; background: none; color: var(--ink);
   font: 700 22px/28px var(--display); }
 .details-box { margin-top: 14px; padding: 14px 16px; border-radius: var(--r-card); background: var(--paper); box-shadow: 0 0 0 1px var(--border); }

@@ -19,6 +19,7 @@
   --shadow: 0 1px 2px rgba(16, 43, 33, .06), 0 4px 12px rgba(16, 43, 33, .05);
   --shadow-lift: 0 2px 6px rgba(16, 43, 33, .08), 0 18px 40px rgba(16, 43, 33, .14);
   --shadow-contact: 0 1px 1px rgba(16, 43, 33, .06), 0 10px 22px -6px rgba(16, 43, 33, .22);
+  --shadow-hover: 0 2px 4px rgba(16, 43, 33, .1), 0 10px 20px rgba(16, 43, 33, .14);   /* a button lifted under the mouse */
   --r-card: 14px;           /* cards */
   --r: 14px;                /* buttons, fields */
   /* type: Lexend throughout; the wordmark keeps the logo's own lettering */
@@ -32,7 +33,7 @@
   --warm-white: #111A16; --paper: #1A2520; --border: #2F3D36; --ink: #E6EEE8; --muted: #A2B3A9; --forest: #9DD4AE; --leaf: #8BCB9C;
   --sage: #283A30; --rule: #D9806E; --line: rgba(184, 200, 208, .17); --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.045'/%3E%3C/svg%3E"); --on-fill: #0D1712; --control: #73877C; --error: #F09A86;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .22); --shadow-lift: 0 2px 6px rgba(0, 0, 0, .35), 0 18px 40px rgba(0, 0, 0, .45);
-  --shadow-contact: 0 1px 1px rgba(0, 0, 0, .3), 0 10px 22px -6px rgba(0, 0, 0, .55); color-scheme: dark; } }
+  --shadow-contact: 0 1px 1px rgba(0, 0, 0, .3), 0 10px 22px -6px rgba(0, 0, 0, .55); --shadow-hover: 0 2px 4px rgba(0, 0, 0, .35), 0 10px 20px rgba(0, 0, 0, .4); color-scheme: dark; } }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -72,8 +73,8 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 @media (max-width: 439px) { .bar-date .d-long { display: none; } .bar-date .d-short { display: inline; } }
 /* the smallest phones: a touch smaller, so the ••• button keeps its size */
 @media (max-width: 350px) { .wordmark { font-size: 26px; } .logo-mark svg { width: 26px; height: 26px; } .bar-date { padding: 5px 9px; font-size: 13px; } }
-.menu-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); color: var(--ink); }
-.menu-btn:hover { background: var(--sage); }
+.menu-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
 dialog.menu { position: fixed; inset: auto; margin: 0; width: 230px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-lift);
   animation: fade .15s ease-out; }
 dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
@@ -82,16 +83,22 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .menu-item:hover { background: var(--sage); }
 
 /* ------------------------------------------------------------ buttons */
+/* every button looks like the three pills: white, a grey outline and a soft shadow. With a mouse, hovering turns it dark
+   green and lifts it a little; pressing it (on a phone too) turns it dark green. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 12px 22px; border: 0; border-radius: var(--r);
-  transition: transform .1s, opacity .2s, background .15s; }
+  background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--border), var(--shadow);
+  transition: transform .15s, box-shadow .15s, background .15s, color .15s, opacity .2s; }
 .btn svg { width: 22px; height: 22px; stroke-width: 2.2; }
-.btn:active { transform: scale(.98); }
+@media (hover: hover) {
+  .btn:hover, .tile:not([aria-current="page"]):hover, .menu-btn:hover, .nav-btn:hover {
+    background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow-hover); transform: translateY(-2px); }
+  .tile:hover b { background: var(--on-fill); color: var(--forest); }
+}
+.btn:active, .tile:active, .menu-btn:active, .nav-btn:active {
+  background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow); transform: translateY(0) scale(.98); transition-duration: .05s; }
+.tile:active b { background: var(--on-fill); color: var(--forest); }
 .btn[disabled] { opacity: .5; pointer-events: none; }
-.primary, .go { background: var(--forest); color: var(--on-fill); }
-.secondary { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--forest); }
-.secondary:hover { background: var(--sage); }
-.quiet { min-height: 44px; padding: 8px 16px; background: none; color: var(--muted); }
-.quiet:hover { color: var(--ink); }
+.quiet { min-height: 44px; padding: 8px 16px; background: none; color: var(--muted); box-shadow: none; }   /* small, like a link, until you hover or press it */
 .link { padding: 4px; border: 0; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
 .link:hover { color: var(--ink); }
 .x { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); }
@@ -166,8 +173,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* the three piles: pills with the name and a count badge */
 .tiles { display: flex; gap: 8px; margin-top: 26px; }
 .tile { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 12px 0 16px;
-  border: 0; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); transition: transform .15s; }
-.tile:hover { transform: translateY(-2px); }
+  border: 0; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
+.tile[aria-current="page"]:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--forest), var(--shadow-hover); }
 /* the tile for the screen you're on goes dark */
 .tile[aria-current="page"] { background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow); }
 .tile-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -292,9 +299,9 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 .search::placeholder { color: var(--muted); }
 .done-body { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
 .cal-nav { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 10px; }
-.nav-btn { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.nav-btn { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
 .nav-btn svg { width: 20px; height: 20px; }
-.nav-btn:hover { background: var(--sage); }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 4px; }
 .cal-head span { padding: 0 0 6px; color: var(--muted); text-align: center; font-weight: 400; font-size: 14px; }
 .cell { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 50px; padding: 2px 0; border: 0; border-radius: 12px; background: none; }

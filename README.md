@@ -12,7 +12,7 @@ Every main screen (the pile, To-Day’s and Ta-Dah’s) has the same top: the lo
 
 ## The look
 
-Warm paper on a warm desk: Lexend throughout, a centred column (about 600px wide on a computer), index cards with a coral top rule, and pale writing lines on the big cards. Doable follows your device’s light or dark setting; in the dark the paper turns charcoal-green and the lines go quieter. Animations calm down if your device asks for reduced motion.
+Warm paper on a warm desk: Lexend throughout, a centred column (about 600px wide on a computer), index cards with a coral top rule, and pale writing lines on the big cards. Buttons all look alike: white, with a grey outline and a soft shadow; with a mouse, hovering turns one dark green and lifts it a little, and pressing one (on a phone too) turns it dark green. Doable follows your device’s light or dark setting; in the dark the paper turns charcoal-green and the lines go quieter. Animations calm down if your device asks for reduced motion.
 
 ## The words
 

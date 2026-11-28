@@ -113,11 +113,11 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* the picker card: warm matte paper with a fine border, barely-there grain, a coral rule along the top, and pale writing
    lines from below the calendar button. The task's name sits on the top lines (32px lines, 32px apart), its details on the
    lines underneath; a long name makes the card taller. */
-.sort-card { display: block; width: 100%; min-height: calc(100cqw / 1.5); padding: 56px 24px 36px; border-radius: 16px;
+.sort-card { display: block; width: 100%; min-height: calc(100cqw / 1.5); padding: 56px 24px 18px; border-radius: 16px;
   background: var(--grain), var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow-contact);
   text-align: left; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .sort-card::before { height: 5px; }
-.sort-card::after { content: ''; position: absolute; inset: 56px 24px 36px; pointer-events: none;
+.sort-card::after { content: ''; position: absolute; inset: 56px 24px 18px; pointer-events: none;
   background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px); }
 .sort-card.dragging { cursor: grabbing; }
 .sort-card p { position: relative; z-index: 1; margin: 0; font: 600 26px/32px var(--display); letter-spacing: -.005em; overflow-wrap: break-word; }
@@ -143,13 +143,15 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* on a pile's top card: Tap to start */
 .card-hint { position: absolute; z-index: 1; top: 20px; right: 24px; color: var(--muted); font: 500 13px/18px var(--text); pointer-events: none; }
 .sort-card.dragging .card-hint { opacity: 0; }
-/* along its bottom edge, which way to swipe; as you pull it one way, the other fades */
-.swipe-hints { position: absolute; z-index: 1; left: 24px; right: 24px; bottom: 11px; display: flex; justify-content: space-between; gap: 12px;
-  font: 500 13px/18px var(--text); pointer-events: none; }
-.swipe-hints > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.swipe-hints svg { width: 15px; height: 15px; stroke-width: 2; }
-.swipe-hints .to-no { color: var(--muted); opacity: calc(1 - var(--yes, 0)); }
-.swipe-hints .to-yes { color: var(--forest); opacity: calc(1 - var(--no, 0)); }
+/* the pencil in its corner: tap to open it */
+.edit-mark { top: 18px; right: 20px; }
+.edit-mark svg { width: 24px; height: 24px; stroke-width: 1.7; }
+/* above the pile, which way to swipe: left on the left, right on the right */
+.swipe-guide { display: flex; justify-content: space-between; gap: 12px; margin: -6px 0 6px; color: var(--ink); font: 400 13px/18px var(--text); }
+.pick-sub + .swipe-guide { margin-top: 12px; }
+.swipe-guide > span { flex: 0 1 auto; text-wrap: balance; }
+.swipe-guide > span + span { text-align: right; }
+.swipe-guide[hidden] { display: none; }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */
@@ -186,7 +188,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .view-toggle button[aria-pressed="true"] { background: var(--paper); color: var(--forest); box-shadow: 0 1px 3px rgba(16, 43, 33, .12); }
 .view-toggle svg { width: 18px; height: 18px; }
 /* To-Day's as cards: the top one, with Done underneath */
-.today-stage.stage { flex: none; min-height: 0; padding: 2px 0 30px; }
+.today-stage.stage { flex: none; min-height: 0; padding: 12px 0 30px; }
 .today-top { cursor: grab; }   /* tap to open; pull right for done, left for back in the To-Do's */
 .today { display: flex; flex-direction: column; gap: 16px; }
 /* nothing (left) on To-Day's: Ta-Dah!, and Yes to pick more from the pile */

@@ -238,15 +238,14 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     if (current && current.c === next) return;
     const when = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true' });
     when.addEventListener('change', () => { if (when.value && current?.c === next) decide('date', when.value); });
-    const el = h('div', { class: 'card fixed sort-card' }, h('p', { class: 'fit' }, next.text), extras(next),
+    const el = h('div', { class: 'card sort-card' }, h('p', {}, next.text), extras(next),
       h('span', { class: 'picker card-date' }, h('button', { class: 'date-btn', type: 'button', 'aria-label': 'Add a date', html: ICON.cal,
         onclick: () => openPicker(when) }), when),
       h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
-    // the cards underneath are the same size, fanned out behind it
+    // the cards underneath are the top card's size, fanned out behind it
     stage.replaceChildren(h('div', { class: 'pile-stack' },
       ...(waiting.length > 2 ? [h('div', { class: 'card under u2' })] : []), ...(waiting.length > 1 ? [h('div', { class: 'card under u1' })] : []), el));
     current = { c: next, el };
-    fitCard(el);
     drag(el);
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
     if (!controls.querySelector('.actions')) controls.replaceChildren(h('div', { class: 'actions' },
@@ -391,7 +390,6 @@ function paint() {
     home.dateLine.textContent = longDate();
     if (today.length) {
       home.list.replaceChildren(...today.map(todayCard));
-      home.list.querySelectorAll('.card.fixed').forEach(fitCard);
     } else {                                                 // nothing left for today: the rest of the pile, to pick from
       if (!home.pile.el.isConnected) home.list.replaceChildren(home.pile.el);
       home.pile.well.hidden = !state.doneToday;
@@ -403,30 +401,15 @@ function paint() {
 }
 
 function todayCard(c) {
-  const el = h('article', { class: 'card fixed today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but the tick
+  const el = h('article', { class: 'card today-card', onclick: e => { if (!e.target.closest('.tick')) openCard(c); } });   // tap anywhere but the tick
   const tick = h('button', { class: 'tick', type: 'button', 'aria-label': `Done: ${c.text}`, onclick: () => finish(c, el, tick) }, h('span', { html: ICON.check }));
-  el.append(h('button', { class: 'card-text fit', type: 'button' }, h('span', { class: 't' }, c.text)), h('div', { class: 'card-foot' }, extras(c), tick));
+  el.append(h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)), tick);
   return el;
 }
 const chip = c => c.due_on ? h('span', { class: 'chip' }, h('span', { html: ICON.cal }), shortDay(c.due_on)) : '';
 const noteMark = c => c.notes ? h('span', { class: 'note-mark', title: 'Has details', 'aria-label': 'Has details', html: ICON.notes }) : '';
 // what's on a card besides its name: its date, and a mark if it has details
 const extras = c => (c.due_on || c.notes) ? h('span', { class: 'extras' }, chip(c), noteMark(c)) : '';
-
-// Every card is the same size, A5 landscape, whatever's written on it: a long task gets smaller type until it fits.
-function fitCard(card) {
-  const box = card.querySelector('.fit');
-  if (!box || !card.isConnected) return;
-  box.style.fontSize = box.style.lineHeight = '';
-  let size = parseFloat(getComputedStyle(box).fontSize);
-  while (box.scrollHeight > box.clientHeight + 1 && size > 14) {
-    size -= 1;
-    box.style.fontSize = `${size}px`; box.style.lineHeight = `${Math.round(size * 1.22)}px`;
-  }
-}
-const fitCards = () => requestAnimationFrame(() => document.querySelectorAll('.card.fixed').forEach(fitCard));
-addEventListener('resize', fitCards);
-document.fonts?.ready.then(fitCards);
 
 // Tick a card off: it flies to the Done pile.
 async function finish(c, el, tick) {
@@ -557,8 +540,10 @@ const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'ar
 function openCard(c) {
   const field = h('textarea', { class: 'sheet-name', rows: 1, maxlength: 500, 'aria-label': 'Name', enterkeyhint: 'done' });
   field.value = c.text;
+  const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight}px`; };
+  field.addEventListener('input', grow);
   field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); field.blur(); } });
-  field.addEventListener('blur', () => { if (!tidyText(field.value)) field.value = c.text; else if (rename(c, field.value)) toast('Saved'); });
+  field.addEventListener('blur', () => { if (!tidyText(field.value)) field.value = c.text; else if (rename(c, field.value)) toast('Saved'); grow(); });
   const notes = detailsField(c);
   const act = (label, cls, fn) => h('button', { class: `btn ${cls}`, type: 'button', onclick: () => { d.close(); fn(); } }, label);
   const actions = {
@@ -569,11 +554,11 @@ function openCard(c) {
   }[c.pile];
   const d = upSheet('card-sheet',
     h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), c.pile !== 'done' && dateButton(c, () => d.close())),
-    h('div', { class: 'card fixed name-box' }, field), h('div', { class: 'details-box' }, notes.el),
+    h('div', { class: 'card name-box' }, field), h('div', { class: 'details-box' }, notes.el),
     h('div', { class: 'actions' }, actions),
     c.pile !== 'done' && h('button', { class: 'btn quiet throw', type: 'button', onclick: () => { d.close(); throwAway(c); } }, 'Throw away'));
   d.addEventListener('close', () => { rename(c, field.value); notes.save(); });
-  requestAnimationFrame(() => notes.grow());
+  requestAnimationFrame(() => { grow(); notes.grow(); });
 }
 // a card's details: editable, saved when you tap away
 function detailsField(c) {

@@ -453,9 +453,8 @@ function tileCounts() {
 }
 function tile(name, current) {
   const t = TILES[name], count = h('b');
-  const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: t.go, ...(name === current && { 'aria-current': 'page' }) },
-    h('span', { class: 'tile-icon', html: ICON[t.icon] }), count,
-    h('span', { class: 'tile-text' }, h('span', { class: 'tile-label' }, NAMES[name]), h('span', { class: 'tile-action' }, t.action, h('span', { html: ICON.next }))));
+  const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: t.go, 'data-action': t.action, ...(name === current && { 'aria-current': 'page' }) },
+    h('span', { class: 'tile-label' }, NAMES[name]), count);   // a pill: the name and its count
   return { el, stack: count, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;
     el.setAttribute('aria-label', `${NAMES[name]}${name === 'done' ? ' today' : ''}: ${n}. ${t.action}`);

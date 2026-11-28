@@ -8,7 +8,7 @@
 
 A card can also be given a **date**. It's put away until then, and on the day it pops back into your To-Do’s by itself, so you don't have to remember it.
 
-Every main screen (the pile, To-Day’s and Ta-Dah’s) has the same top: the logo on the left, today’s date and the **•••** menu on the right, and three tiles, **To-Do’s · Pick more**, **To-Day’s · Do them** and **Ta-Dah’s · Look back**, each with its count, so you can move between them from anywhere (they all look alike; the one you’re on goes dark). The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the pile, to pick today's to-dos, from anywhere. On a phone, Back returns to Today.
+Every main screen (the pile, To-Day’s and Ta-Dah’s) has the same top: the logo on the left, today’s date and the **•••** menu on the right, and three pills, **To-Do’s**, **To-Day’s** and **Ta-Dah’s**, each with its count in a green badge, so you can move between them from anywhere (they all look alike; the one you’re on goes dark, with a white badge). The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the pile, to pick today's to-dos, from anywhere. On a phone, Back returns to Today.
 
 ## The look
 

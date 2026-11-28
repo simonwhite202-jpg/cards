@@ -70,7 +70,9 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .bar-date { align-self: center; padding: 5px 13px; font-size: 14px; line-height: 20px; white-space: nowrap; }
 .bar-date .d-short { display: none; }
 @media (max-width: 439px) { .bar-date .d-long { display: none; } .bar-date .d-short { display: inline; } }
-.menu-btn { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); color: var(--ink); }
+/* the smallest phones: a touch smaller, so the ••• button keeps its size */
+@media (max-width: 350px) { .wordmark { font-size: 26px; } .logo-mark svg { width: 26px; height: 26px; } .bar-date { padding: 5px 9px; font-size: 13px; } }
+.menu-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); color: var(--ink); }
 .menu-btn:hover { background: var(--sage); }
 dialog.menu { position: fixed; inset: auto; margin: 0; width: 230px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-lift);
   animation: fade .15s ease-out; }
@@ -161,19 +163,27 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 
 /* ------------------------------------------------------------ Today */
 /* the three piles across the top: icon and count, then the name and what a tap does */
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 26px; }
-.tile { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 6px; padding: 12px 12px 11px; border: 0; border-radius: var(--r-card);
-  background: var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); text-align: left; transition: transform .15s; }
+/* the three piles: pills with the name and a count badge */
+.tiles { display: flex; gap: 8px; margin-top: 26px; }
+.tile { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 12px 0 16px;
+  border: 0; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); transition: transform .15s; }
 .tile:hover { transform: translateY(-2px); }
 /* the tile for the screen you're on goes dark */
 .tile[aria-current="page"] { background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow); }
-.tile[aria-current="page"] .tile-action { color: var(--on-fill); }
-.tile-icon svg { width: 22px; height: 22px; }
-.tile b { justify-self: end; font: 700 24px/1 var(--display); font-variant-numeric: tabular-nums; }
-.tile-text { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
-.tile-label { white-space: nowrap; }
-.tile-action { display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; font: 500 13px/18px var(--text); color: var(--forest); }
-.tile-action svg { width: 14px; height: 14px; stroke-width: 2.4; }
+.tile-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile b { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--leaf); color: var(--on-fill); font: 700 12px/1 var(--text); font-variant-numeric: tabular-nums; }
+.tile[aria-current="page"] b { background: var(--on-fill); color: var(--forest); }
+/* with a mouse, hovering (or tabbing to) a pill shows what it does underneath: Pick more, Do them, Look back */
+.tile { position: relative; }
+.tile::after { content: attr(data-action); position: absolute; z-index: 5; top: calc(100% + 8px); left: 50%; translate: -50% -4px; padding: 5px 10px;
+  border-radius: 8px; background: var(--ink); color: var(--paper); font: 500 13px/18px var(--text); white-space: nowrap; box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s; }
+@media (hover: hover) { .tile:hover::after { opacity: 1; translate: -50% 0; } }
+.tile:focus-visible::after { opacity: 1; translate: -50% 0; }
+/* on a phone the three share the width */
+@media (max-width: 400px) { .tiles { gap: 6px; } .tile { flex: 1 1 0; gap: 5px; padding: 0 6px; } .tile-label { font-size: 14px; letter-spacing: -.005em; } }
+@media (max-width: 350px) { .tiles { gap: 5px; } .tile { gap: 4px; padding: 0 4px; } .tile-label { font-size: 13px; letter-spacing: -.01em; } .tile b { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } }
 /* To-Day's heading, and the Cards / List switch */
 .today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 34px 0 18px; }
 .today-title, .todo-title { margin: 0; white-space: nowrap; }

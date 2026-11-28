@@ -34,17 +34,16 @@ The pile screen is laid out like To-Day’s: the **To-Do’s** title on the left
 
 - The header and the three tiles, as on every main screen (tapping **To-Day’s** here goes back to one card at a time).
 - **To-Day’s, one card at a time** (so a list never gets the chance to overwhelm you): just the top card of today’s pile (its name on top, its details below), with the rest fanned out behind it, with a pencil in its corner, and above it *Swipe left to put at back of pack* and *Swipe right when done*. **Pull it right** when it’s done (*Ta-Dah!*, with **Undo** for a few seconds), or **pull it left** to put it at the back of the pack, for later today; the next card comes up. On a computer, the → and ← keys do the same. Or tap it to open it, and use **Mark as complete** or **Not today** there.
-- **Cards / Re-order**, beside the To-Day’s heading: **Re-order** shows them all as a list (Doable remembers which you chose on that device). In the list, drag a card by its handle (the dots on the left) to put today’s cards in the order you want, or use the ↑ and ↓ keys on the handle; the cards then come up in that order. Each row is flat and compact; tap it to open it (and complete it from there), just like the top card.
 - **When everything you picked is done,** it says *Ta-Dah! All done. 4 To-Do’s still waiting. Fancy a few more?* with two choices. **Yes** takes you back to the pile, with every To-Do left. **Nah, I’m done** wraps up the day: *That’s a wrap. 3 Ta-Dah’s today. See you tomorrow.* Doable stops asking until tomorrow, unless you get back at it: pick a card for To-Day’s, add a new card, or put one back in your To-Do’s, and finishing again asks again. If you haven’t picked anything yet, it asks *Nothing on To-Day’s yet. You’ve got 4 To-Do’s waiting. Pick some for today?* (**Nah, rest day** or **Yes**). With nothing left in the pile either, it just says *Ta-Dah! All done. If you want, add more cards, or just kick back and relax for a bit!*, or, if nothing was done today, asks for cards: *A clean slate! Nothing on To-Day’s and no To-Do’s waiting. Tap Add a card below to write one down.*
 - At the bottom, **+ Add a card** opens a blank card: type what needs doing (or tap the microphone and say it), add any details, and tap **Add to To-Day’s**. It goes on today’s list. To do it another day, tap the **calendar** button in the corner first: the button becomes **Save for** that day, and the card is put away until then.
 
-**A card's popup.** Tap the top card (or any card in the list, except its handle) and it opens in a rounded popup in the middle of the screen:
+**A card's popup.** Tap the top card and it opens in a rounded popup in the middle of the screen:
 - **×** at the top left closes it; the **calendar** button at the top right gives the card a date, or changes it (a × beside a date takes it off);
 - its **name** and **details** (a number to call, what to ask, anything that helps) are on the one card, the name on top and the details on the lines below; both are editable and save as soon as you tap away;
 - **Not today** (*Back in your To-Do’s*) or **Mark as complete**;
 - a small **Bin it** link at the bottom gets rid of the card (*Binned*, with Undo).
 
-In the Re-order list and your Ta-Dah’s, a small lines icon on a card shows it has details.
+In your Ta-Dah’s, a small lines icon on a card shows it has details.
 
 ## Your Ta-Dah’s
 

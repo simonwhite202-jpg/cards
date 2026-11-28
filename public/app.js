@@ -38,10 +38,7 @@ const ICON = {
   clipboard: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4.5" width="13" height="16" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="m9.2 12.8 2 2 3.8-4.2"/></svg>',
   topile: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v10.5M7.5 9.5 12 14l4.5-4.5"/><path d="M4 13.5v3.5a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-3.5"/></svg>',
   sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>',
-  stack: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="14" height="11" rx="2.5"/><path d="M7.5 4.5h10a2.5 2.5 0 0 1 2.5 2.5v8"/></svg>',
   list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17.5" r=".9" fill="currentColor"/></svg>',
-  reorder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5v15M4.5 8 8 4.5 11.5 8M16 19.5v-15M12.5 16l3.5 3.5 3.5-3.5"/></svg>',
-  grip: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>',
   bin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5"/></svg>',
   cards: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="17" width="20" height="20" rx="3" transform="rotate(-8 19 27)"/><rect x="17" y="19" width="20" height="20" rx="3" transform="rotate(6 27 29)"/><path d="M24 6v5M15 8.5l2.5 4M33 8.5l-2.5 4"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
@@ -335,7 +332,7 @@ function cardPile({ onEnd, onEmpty, onShow }) {
 // the → and ← keys: on the pile screen, Today and Not today for the top card; on To-Day's cards, done and back in the To-Do's
 // (in a card's popup on the pile screen they're Today and Not today too)
 document.addEventListener('keydown', e => {
-  if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || document.querySelector('dialog[open]') || e.target.closest('input, textarea, .drag-handle')) return;
+  if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || document.querySelector('dialog[open]') || e.target.closest('input, textarea')) return;
   const right = e.key === 'ArrowRight';
   if (view === 'pick' && pickPile) { e.preventDefault(); pickPile.decide(right ? 'today' : 'later'); }
   else if (view === 'home' && home?.top?.el.isConnected) { e.preventDefault(); settleTop(home.top.c, home.top.el, right ? 'done' : 'back'); }
@@ -400,31 +397,21 @@ function showPick() {
     h('section', { class: 'pick-screen' }, p.stage, p.controls), addBar);
   p.show();
 }
-// To-Day’s: Cards (one at a time) or Re-order (the list, to drag into order); remembered on this device
-function viewToggle(which, name, changed) {
-  const btn = (v, label, icon) => h('button', { type: 'button', 'data-view': v, 'aria-pressed': String(viewOf(which) === v), 'aria-label': label,
-    onclick: () => { setViewOf(which, v); changed(); } }, h('span', { html: icon }), h('span', { class: 'vt-label' }, label));
-  return h('div', { class: 'view-toggle', role: 'group', 'aria-label': `Show ${name} as` }, btn('cards', 'Cards', ICON.stack), btn('list', 'Re-order', ICON.reorder));
-}
-function viewOf(which) { try { return localStorage.getItem(`doable-${which}-view`) === 'list' ? 'list' : 'cards'; } catch { return 'cards'; } }
-function setViewOf(which, v) { try { localStorage.setItem(`doable-${which}-view`, v); } catch {} }
-
 // ------------------------------------------------------------------ Today: the date, the two piles, today's cards, the writing box
 // With nothing (left) for today, the pile is there instead, to pick from.
 function showHome() {
   document.querySelectorAll('dialog').forEach(d => d.close());
   const dateLine = dateChip();
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
-  const toggle = viewToggle('today', 'To-Day’s', () => paint());
   const addBar = h('div', { class: 'add-bar' },
     h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('today') }, h('span', { html: ICON.plus }), 'Add a card'));
   const tiles = pileTiles('today');
   const guide = swipeGuide('Swipe left to put at back of pack', 'Swipe right when done');
   app.replaceChildren(header(dateLine), tiles,
-    h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s'), toggle), guide, list, addBar);
+    h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s')), guide, list, addBar);
   app.className = 'home';
   view = 'home'; doneView = null;
-  home = { todoDeck: nav.todo, todayDeck: nav.today, doneDeck: nav.done, dateLine, list, toggle, guide };
+  home = { todoDeck: nav.todo, todayDeck: nav.today, doneDeck: nav.done, dateLine, list, guide };
   paint();
 }
 
@@ -434,7 +421,7 @@ const TILES = {
   todo: { icon: 'clipboard', action: 'Pick more', go: () => showPick() },
   today: { icon: 'sun', action: 'Do them', go: () => {
     if (view !== 'home') return toToday();
-    setTodayView('cards'); paint(); scrollTo({ top: 0, behavior: 'smooth' });                  // already here: one card at a time
+    scrollTo({ top: 0, behavior: 'smooth' });                                                  // already here
   } },
   done: { icon: 'check', action: 'Look back', go: () => showDone() },
 };
@@ -467,12 +454,8 @@ function paint() {
   if (view === 'home' && home) {
     const today = pile('today').filter(c => !c.leaving);
     fillDate(home.dateLine);
-    const asList = todayView() === 'list';
-    home.toggle.hidden = !today.length;
-    home.guide.hidden = !today.length || asList;
-    home.toggle.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === (asList ? 'list' : 'cards'))));
+    home.guide.hidden = !today.length;
     if (!today.length) { home.topKey = null; home.list.className = 'today'; home.list.replaceChildren(moreToday()); }   // nothing (left) on To-Day’s
-    else if (asList) { home.topKey = null; home.list.className = 'today as-list'; if (!listDragging) home.list.replaceChildren(...today.map(todayCard)); }
     else if (!home.finishing) showTop(today);
   }
   if (view === 'done' && doneView) doneView.refresh();
@@ -506,25 +489,6 @@ function restToday() { try { localStorage.setItem(REST, dateKey()); } catch {} }
 // back at it after a Nah (a card onto To-Day’s or into the To-Do’s, or a new card): finishing again asks again
 function backAtIt() { try { localStorage.removeItem(REST); } catch {} }
 
-// A row in To-Day’s list: a handle to drag it into place (or the ↑ and ↓ keys), and the to-do; tap to open it.
-// where = { pile: 'today' or 'todo', list: the list's element, open: what opens the card }
-const todayCard = c => listRow(c, { pile: 'today', list: home.list, open: c => openCard(c) });
-function listRow(c, where) {
-  const el = h('article', { class: 'card today-card', 'data-id': c.id,
-    onclick: e => { if (!e.target.closest('.drag-handle')) where.open(c); } });   // tap anywhere but the handle to open it
-  const grip = h('button', { class: 'drag-handle', type: 'button', 'aria-label': `Move: ${c.text}. Use the up and down arrow keys`, html: ICON.grip,
-    onpointerdown: e => dragRow(e, c, el, where),
-    onkeydown: e => {
-      const at = pile(where.pile).filter(x => !x.leaving).indexOf(c);
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-      e.preventDefault();
-      reorder(c, at + (e.key === 'ArrowUp' ? -1 : 1), where.pile);
-      where.list.querySelector(`[data-id="${c.id}"] .drag-handle`)?.focus();
-    } });
-  el.append(grip);
-  el.append(h('button', { class: 'card-text', type: 'button' }, h('span', { class: 't' }, c.text), extras(c)));
-  return el;
-}
 // To-Day’s as cards: the top card only, fanned over the rest, with Done. One thing at a time, against list paralysis.
 // Tap the card to open it. Done: the box ticks and it says Ta-Dah!, the card flies onto the Ta-Dah’s tile, the next comes up.
 function showTop(today) {
@@ -580,50 +544,8 @@ async function settleTop(c, el, to) {
   if (to === 'done') doneLater(c);
   else { home.topKey = null; move(c, 'today'); toast(pile('today').length > 1 ? 'To the back of the pack' : 'It’s the only one left!'); }
 }
-// A list: drag a card by its handle to put it in another place; the cards below make room as it goes.
-let listDragging = false;
-function dragRow(e, c, row, where) {
-  if (e.button) return;
-  e.preventDefault();
-  const grip = e.currentTarget, list = where.list, rows = [...list.querySelectorAll('.today-card')], i = rows.indexOf(row);
-  const rects = rows.map(r => r.getBoundingClientRect());
-  const step = rows.length < 2 ? 0 : i + 1 < rows.length ? rects[i + 1].top - rects[i].top : rects[i].top - rects[i - 1].top;
-  const y0 = e.clientY;
-  let to = i;
-  grip.setPointerCapture(e.pointerId);
-  listDragging = true; row.classList.add('lifted'); list.classList.add('sorting');
-  const follow = ev => {
-    const dy = ev.clientY - y0;
-    row.style.transform = `translateY(${dy}px)`;
-    const mid = rects[i].top + rects[i].height / 2 + dy;
-    to = rows.filter((r, j) => j !== i && rects[j].top + rects[j].height / 2 < mid).length;
-    rows.forEach((r, j) => { if (j !== i) r.style.transform = j > i && j <= to ? `translateY(${-step}px)` : j < i && j >= to ? `translateY(${step}px)` : ''; });
-  };
-  const drop = () => {
-    grip.removeEventListener('pointermove', follow); grip.removeEventListener('pointerup', drop); grip.removeEventListener('pointercancel', drop);
-    list.classList.remove('sorting'); row.classList.remove('lifted');
-    rows.forEach(r => { r.style.transform = ''; });
-    listDragging = false;
-    if (to !== i) reorder(c, to, where.pile); else paint();
-  };
-  grip.addEventListener('pointermove', follow); grip.addEventListener('pointerup', drop); grip.addEventListener('pointercancel', drop);
-}
-// Put a card at place `to` (0 = first) in its pile (To-Day’s or To-Do’s), between its new neighbours.
-function reorder(c, to, name = 'today') {
-  const others = pile(name).filter(x => x !== c && !x.leaving);
-  const at = Math.max(0, Math.min(to, others.length)), before = others[at - 1], after = others[at];
-  if (pile(name).filter(x => !x.leaving).indexOf(c) === at) return;
-  c.pos = !before ? (after ? after.pos - 1 : 0) : !after ? before.pos + 1 : (before.pos + after.pos) / 2;
-  paint();
-  save(c, { pile: name, pos: c.pos });
-}
-const todayView = () => viewOf('today');
-const setTodayView = v => setViewOf('today', v);
-
 const chip = c => c.due_on ? h('span', { class: 'chip' }, h('span', { html: ICON.cal }), shortDay(c.due_on)) : '';
 const noteMark = c => c.notes ? h('span', { class: 'note-mark', title: 'Has details', 'aria-label': 'Has details', html: ICON.notes }) : '';
-// what's on a card besides its name: its date, and a mark if it has details
-const extras = c => (c.due_on || c.notes) ? h('span', { class: 'extras' }, chip(c), noteMark(c)) : '';
 
 function fly(from, toDeck, ghost) {
   if (calm.matches || from.isConnected === false || !toDeck) return Promise.resolve();

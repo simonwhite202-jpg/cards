@@ -312,8 +312,12 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 button.cell:hover .n { background: var(--sage); }
 .cell.now .n { color: var(--forest); font-weight: 700; }
 .cell.sel .n, button.cell.sel:hover .n { background: var(--forest); color: var(--on-fill); font-weight: 700; }
+/* under a day: a green dot for Ta-Dah's done, a coral one for To-Do's saved for it */
+.cell .dots { display: flex; gap: 3px; min-height: 6px; }
 .cell .dot { width: 6px; height: 6px; border-radius: 50%; }
+.cell:not(.has-done) .dot:not(.due), .cell:not(.has-due) .dot.due { display: none; }
 .cell.has-done .dot { background: var(--leaf); }
+.cell .dot.due { background: var(--rule); }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; margin: 24px 0 12px; color: var(--ink); }
 .day-head span { color: var(--muted); }
 .rows { display: flex; flex-direction: column; gap: 12px; }
@@ -327,6 +331,11 @@ button.cell:hover .n { background: var(--sage); }
 .ok { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--leaf); color: var(--on-fill); }
 .ok svg { width: 14px; height: 14px; stroke-width: 3; }
 .chev { flex: none; color: var(--ink); }
+/* a To-Do saved for a day */
+.due-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--sage); color: var(--forest); }
+.due-ico svg { width: 14px; height: 14px; stroke-width: 2.2; }
+.due-card .chev svg { width: 20px; height: 20px; color: var(--muted); }
+.ahead-head { margin-top: 30px; }
 .done-card.open { padding: 20px 18px 18px; }
 .done-card.open .done-head { padding: 8px 0 14px; border-bottom: 1px solid var(--border); }
 .done-card.open .details-box { margin-top: 14px; }

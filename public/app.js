@@ -895,24 +895,33 @@ function showDone() {
   function showMonth(m) { month = m; render(); fetchMonth(); }
   function render() { if (view === 'done') body.replaceChildren(...(query ? results() : calendar())); }
 
-  function calendar() {
-    const days = new Map();                                  // date → the cards completed that day
+  // what's on each day: the Ta-Dah's done then, and the To-Do's saved for it (still waiting for a day ahead, or back
+  // in the To-Do's today)
+  function byDay() {
+    const done = new Map(), due = new Map(), put = (m, k, c) => { if (!m.has(k)) m.set(k, []); m.get(k).push(c); };
     for (const c of cards.values()) {
-      if (c.pile !== 'done') continue;
-      const k = dateKey(new Date(c.done_at));
-      if (!days.has(k)) days.set(k, []); days.get(k).push(c);
+      if (c.pile === 'done') put(done, dateKey(new Date(c.done_at)), c);
+      else if (c.due_on && (c.due_on > today ? c.pile === 'later' : c.due_on === today && c.pile !== 'bin')) put(due, c.due_on, c);
     }
+    return { done, due };
+  }
+  function calendar() {
+    const { done: days, due: plans } = byDay();
     const { start, end } = range(), cells = [];
     for (let day = start; day <= end; day = addDays(1, day)) {
-      const k = dateKey(day), done = (days.get(k) || []).length;
+      const k = dateKey(day), done = (days.get(k) || []).length, due = (plans.get(k) || []).length;
       if (day.getMonth() !== month.getMonth()) { cells.push(h('span', { class: 'cell out', 'aria-hidden': 'true' })); continue; }
-      cells.push(h('button', { class: `cell${k === today ? ' now' : ''}${k === selected ? ' sel' : ''}${done ? ' has-done' : ''}`,
+      cells.push(h('button', { class: `cell${k === today ? ' now' : ''}${k === selected ? ' sel' : ''}${done ? ' has-done' : ''}${due ? ' has-due' : ''}`,
         type: 'button', 'aria-pressed': String(k === selected), onclick: () => { selected = k; openId = null; render(); },
-        'aria-label': [dayName(k), done && tadahs(done)].filter(Boolean).join(', ') },
-      h('span', { class: 'n' }, day.getDate()), h('i', { class: 'dot' })));
+        'aria-label': [dayName(k), done && tadahs(done), due && `${todos(due)} saved for it`].filter(Boolean).join(', ') },
+      h('span', { class: 'n' }, day.getDate()), h('span', { class: 'dots' }, h('i', { class: 'dot' }), h('i', { class: 'dot due' }))));
     }
     const step = n => showMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
     const list = (days.get(selected) || []).slice().sort((a, b) => a.done_at.localeCompare(b.done_at));
+    const planned = (plans.get(selected) || []).slice().sort((a, b) => a.pos - b.pos);
+    const ahead = [...plans.entries()].filter(([k]) => k > today).sort(([a], [b]) => a.localeCompare(b)).flatMap(([, cs]) => cs);
+    const summary = [planned.length && todos(planned.length), list.length && tadahs(list.length)].filter(Boolean).join(' · ');
+    const nothing = selected > today ? 'Nothing saved for this day yet.' : selected === today ? 'No Ta-Dah’s yet today. The first one’s the best.' : 'A rest day.';
     return [
       h('div', { class: 'cal-nav' },
         h('button', { class: 'nav-btn', type: 'button', 'aria-label': 'Previous month', html: ICON.prev, onclick: () => step(-1) }),
@@ -920,10 +929,23 @@ function showDone() {
         h('button', { class: 'nav-btn', type: 'button', 'aria-label': 'Next month', html: ICON.next, onclick: () => step(1) })),
       h('div', { class: 'cal-grid cal-head', 'aria-hidden': 'true' }, [0, 1, 2, 3, 4, 5, 6].map(i => h('span', {}, addDays(i, new Date(2024, 0, 1)).toLocaleDateString(undefined, { weekday: 'short' })))),
       h('div', { class: 'cal-grid' }, cells),
-      h('h3', { class: 'day-head' }, dayName(selected), h('span', {}, list.length ? tadahs(list.length) : '')),
-      list.length ? h('div', { class: 'rows' }, list.map(c => doneCard(c, false)))
-        : h('p', { class: 'note' }, selected === today ? 'No Ta-Dah’s yet today. The first one’s the best.' : 'A rest day.'),
+      h('h3', { class: 'day-head' }, dayName(selected), h('span', {}, summary)),
+      planned.length || list.length ? h('div', { class: 'rows' }, planned.map(c => dueCard(c, false)), list.map(c => doneCard(c, false)))
+        : h('p', { class: 'note' }, nothing),
+      // today: everything saved for a day ahead, soonest first
+      ...(selected === today && ahead.length ? [h('h3', { class: 'day-head ahead-head' }, 'Coming up', h('span', {}, todos(ahead.length))),
+        h('div', { class: 'rows' }, ahead.map(c => dueCard(c, true)))] : []),
     ];
+  }
+
+  // a To-Do saved for a day: its name and the day; tap to open it (change or take off the date, Do today, Bin it)
+  function dueCard(c, withDay) {
+    const when = c.due_on === today ? 'Back in your To-Do’s today' : withDay ? `Saved for ${dayWord(c.due_on)}` : 'Saved for this day';
+    return h('article', { class: 'card done-card due-card' },
+      h('button', { class: 'done-head', type: 'button', onclick: () => openCard(c) },
+        h('span', { class: 'what' }, h('span', { class: 't' }, c.text, noteMark(c)),
+          h('span', { class: 'sub' }, h('span', { class: 'due-ico', html: ICON.cal }), when)),
+        h('span', { class: 'chev', html: ICON.next })));
   }
 
   function results() {

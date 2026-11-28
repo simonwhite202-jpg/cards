@@ -81,6 +81,7 @@ const shortDay = key => near(key) || fromKey(key).toLocaleDateString(undefined,
 const onDay = (iso, lead) => `${lead} ${onThe(dateKey(new Date(iso)))}`;
 const timeOf = iso => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const longDate = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });   // Friday 27 November
+const shortDate = () => new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });   // Fri 27 Nov
 
 function pile(name) {
   const list = [...cards.values()].filter(c => c.pile === name);
@@ -195,9 +196,11 @@ function throwAway(c) {
 }
 
 // ------------------------------------------------------------------ every screen: the logo, and the ••• menu
-function header() {
+// the logo on the left; on the right, anything a screen adds (Today's date) and the ••• menu
+function header(extra = '') {
   return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: pick today’s To-Do’s', onclick: () => showPick() }, logo('span')),
-    h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', html: ICON.dots, onclick: openMenu }));
+    h('div', { class: 'bar-end' }, extra,
+      h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', html: ICON.dots, onclick: openMenu })));
 }
 // The ••• menu: the other screens, and your account
 function openMenu(e) {
@@ -370,7 +373,7 @@ function showPick() {
 function showHome() {
   document.querySelectorAll('dialog').forEach(d => d.close());
   const todoDeck = tile('todo'), doneDeck = tile('done');
-  const dateLine = h('p', { class: 'date-line' });
+  const dateLine = h('p', { class: 'date-line bar-date' });   // in the header: the full date where there's room, else short
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
   const addBar = h('div', { class: 'add-bar' },
     h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('today') }, h('span', { html: ICON.plus }), 'Add a card'));
@@ -381,7 +384,7 @@ function showHome() {
   // when everything picked for today is done: well done, and the pile below to add more
   rest.well = h('div', { class: 'well-done' }, h('h2', {}, 'Ta-Dah! All done.'), h('p', { class: 'hint' }, 'Fancy a few more?'));
   rest.el = h('div', { class: 'home-pile' }, rest.well, rest.stage, rest.controls);
-  app.replaceChildren(header(), dateLine, h('nav', { class: 'tiles', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el),
+  app.replaceChildren(header(dateLine), h('nav', { class: 'tiles', 'aria-label': 'Piles' }, todoDeck.el, doneDeck.el),
     h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s'), list, addBar);
   app.className = 'home';
   view = 'home'; doneView = null;
@@ -407,7 +410,8 @@ function paint() {
     const today = pile('today').filter(c => !c.leaving);
     home.todoDeck.set(pile('todo').length);
     home.doneDeck.set(state.doneToday);
-    home.dateLine.textContent = longDate();
+    home.dateLine.setAttribute('aria-label', longDate());
+    home.dateLine.replaceChildren(h('span', { class: 'd-long', 'aria-hidden': 'true' }, longDate()), h('span', { class: 'd-short', 'aria-hidden': 'true' }, shortDate()));
     if (today.length) {
       home.list.replaceChildren(...today.map(todayCard));
     } else {                                                 // nothing left for today: the rest of the pile, to pick from

@@ -54,7 +54,12 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .wordmark { font: 700 30px/1 var(--logo); letter-spacing: -.025em; color: var(--ink); padding-bottom: 2px; }
 
 /* every screen: the logo, and the ••• menu */
-.bar { display: flex; align-items: center; justify-content: space-between; padding: max(16px, env(safe-area-inset-top)) 0 0; min-height: 60px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(16px, env(safe-area-inset-top)) 0 0; min-height: 60px; }
+.bar-end { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* Today's date in the header: the full date where there's room, short on a phone */
+.bar-date { align-self: center; padding: 5px 13px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.bar-date .d-short { display: none; }
+@media (max-width: 439px) { .bar-date .d-long { display: none; } .bar-date .d-short { display: inline; } }
 .menu-btn { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); color: var(--ink); }
 .menu-btn:hover { background: var(--sage); }
 dialog.menu { position: fixed; inset: auto; margin: 0; width: 230px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-lift);
@@ -123,8 +128,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .add-card { padding-left: 14px; padding-right: 14px; white-space: nowrap; }
 
 /* ------------------------------------------------------------ Today */
-.home .date-line { margin-top: 18px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 26px; }
 .tile { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 12px 16px; border: 0; border-radius: var(--r-card); background: var(--paper);
   box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); transition: transform .15s; }
 .tile:hover { transform: translateY(-2px); }
@@ -134,12 +138,12 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .tile-action { display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; font: 500 13px/18px var(--text); color: var(--forest); }
 .tile-action svg { width: 14px; height: 14px; stroke-width: 2.4; }
 .tile b { font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
-.today-title { margin: 30px 0 14px; }
-.today { display: flex; flex-direction: column; gap: 14px; }
-.home-pile .stage { flex: none; min-height: 0; padding: 0 0 26px; }
-.home-pile .sort-controls { padding-bottom: 8px; }
+.today-title { margin: 38px 0 18px; }
+.today { display: flex; flex-direction: column; gap: 16px; }
+.home-pile .stage { flex: none; min-height: 0; padding: 4px 0 34px; }
+.home-pile .sort-controls { padding-bottom: 12px; }
 .home-pile .hint { margin-top: -4px; text-align: center; }
-.well-done { margin: -4px 0 14px; text-align: center; }
+.well-done { margin: -6px 0 22px; text-align: center; }
 .well-done h2 { font: 700 24px/30px var(--display); color: var(--forest); }
 .well-done .hint { margin-top: 4px; font-size: 16px; }
 .today-card { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 18px 14px 14px 20px; cursor: pointer; transition: box-shadow .15s; }
@@ -176,7 +180,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 
 /* writing a card: one box, with the microphone and + inside */
 /* Today: Add a card, at the bottom */
-.add-bar { position: sticky; z-index: 1; bottom: 0; margin-top: auto; padding: 16px 0 max(16px, env(safe-area-inset-bottom));
+.add-bar { position: sticky; z-index: 1; bottom: 0; margin-top: auto; padding: 24px 0 max(16px, env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, rgba(247, 245, 238, 0), var(--warm-white) 26px); }
 .add-btn { width: 100%; min-height: 58px; font-size: 17px; }
 .add-btn svg { width: 22px; height: 22px; stroke-width: 2.4; }

@@ -28,7 +28,7 @@ The first time you open Doable each day: *Morning! Let's make today doable.* (or
 
 ## To-Day’s
 
-- The date, then two tiles:
+- The date sits in the header, on the right beside the ••• menu (*Sat 28 Nov* on a phone, the full date where there’s room). Then two tiles:
   - **To-Do’s · Pick more,** with how many cards are in the pile. Tap it to go back to the pile and pick more.
   - **Ta-Dah’s · Look back,** with how many you’ve done today (0 if none yet). Tap it to look back at your Ta-Dah’s.
 - **To-Day’s:** the cards you picked. Tap **Tick off** (an empty box and the words, on the right; on a computer it shows as a button when you point at it) when you’ve done one: the box gets its tick, the button turns leaf green and says *Ta-Dah!*, then the card leaves the list and flies onto the Ta-Dah’s tile, with **Undo** for a few seconds.

@@ -119,8 +119,6 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .sort-card::after { content: ''; position: absolute; inset: 64px 24px 18px; pointer-events: none;
   background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px); }
 .sort-card.dragging { cursor: grabbing; }
-.cover-card { cursor: pointer; }
-.cover-card p { color: var(--forest); }
 .sort-card p { position: relative; z-index: 1; margin: 0; font: 600 26px/32px var(--display); letter-spacing: -.005em; overflow-wrap: break-word; }
 .sort-card .extras { position: absolute; top: 24px; left: 24px; }
 /* the cards underneath fan out a little, like a real pile */

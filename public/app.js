@@ -237,7 +237,6 @@ function goToday() { if (view === 'pick') markSorted(); showHome(); }
 window.addEventListener('popstate', () => { if (view === 'pick' || view === 'done') goToday(); });
 
 // ------------------------------------------------------------------ the pile
-const COVER = 'Get started: choose today’s To-Do’s';
 // The top card of the To do pile, fanned out over the rest, with Not today and Today underneath. Today adds it to today's
 // cards; Not today puts it back at the bottom of the pile; the date button in its corner holds it until a date (it's back
 // on the pile that day). Swipe right for Today, left for Not today; on a computer, the → and ← keys.
@@ -248,7 +247,7 @@ const COVER = 'Get started: choose today’s To-Do’s';
 //   onShow(hasCard): whether there's a card showing.
 function cardPile({ onEnd, onEmpty, onShow }) {
   const seen = new Set();                                   // cards already decided this time round
-  let picked = 0, busy = false, current = null, ended = false;
+  let picked = 0, busy = false, current = null, moved = false, ended = false;
   const stage = h('div', { class: 'stage' }), controls = h('div', { class: 'sort-controls' });
   const keyOf = c => [c.id, c.text, c.notes || '', c.due_on || ''].join('|');   // what the card shows
   // for the card's popup: Today or Not today (or Bin it), then the next card in the popup
@@ -268,17 +267,20 @@ function cardPile({ onEnd, onEmpty, onShow }) {
     onShow?.(!!next);
     if (!next) { current = null; return onEmpty(stage, controls); }
     if (current && current.c === next && current.key === keyOf(next)) return;
-    // the top of the pile is a cover with the instruction; the to-dos stay face down until it's tapped (then the first one opens)
+    // tap the card to open it (a swipe isn't a tap); swipe right for Today, left for Not today
+    moved = false;                                          // a new card: the last swipe's over
     const open = () => { if (!busy) openCard(next, api); };
-    const el = h('div', { class: 'card sort-card cover-card', role: 'button', tabindex: '0', 'data-next': next.text,
-      'aria-label': `${COVER}. Open the first card`, onclick: open,
+    const el = h('div', { class: 'card sort-card', role: 'button', tabindex: '0', 'data-next': next.text, 'aria-label': `${next.text}. Open it`,
+      onclick: () => { if (moved) { moved = false; return; } open(); },
       onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); open(); } } },
-      h('p', {}, COVER), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'));
+      h('p', {}, next.text), extras(next), h('span', { class: 'card-hint', 'aria-hidden': 'true' }, 'Tap to start'),
+      h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Today'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Not today'));
     // the cards underneath are the top card's size, fanned out behind it
     stage.replaceChildren(h('div', { class: 'pile-stack' },
       ...(waiting.length > 2 ? [h('div', { class: 'card under u2' })] : []), ...(waiting.length > 1 ? [h('div', { class: 'card under u1' })] : []), el));
     current = { c: next, el, key: keyOf(next) };
     rule(el);
+    drag(el);
     if (!calm.matches) el.animate([{ transform: 'translateY(10px) scale(.96)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' });
     controls.replaceChildren();
   }
@@ -301,12 +303,40 @@ function cardPile({ onEnd, onEmpty, onShow }) {
   }
 
 
+  // swipe right for Today; left for Not today
+  function drag(el) {
+    let x0 = null, dx = 0;
+    el.addEventListener('pointerdown', e => { if (e.button || busy) return; x0 = e.clientX; dx = 0; moved = false; el.setPointerCapture(e.pointerId); el.classList.add('dragging'); });
+    el.addEventListener('pointermove', e => {
+      if (x0 == null) return;
+      dx = e.clientX - x0;
+      if (Math.abs(dx) > 6) moved = true;
+      el.style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+      el.style.setProperty('--yes', Math.max(0, Math.min(1, dx / 110)));
+      el.style.setProperty('--no', Math.max(0, Math.min(1, -dx / 110)));
+    });
+    const up = () => {
+      if (x0 == null) return;
+      x0 = null; el.classList.remove('dragging');
+      if (dx > 90) return decide('today');
+      if (dx < -90) return decide('later');
+      el.animate([{ transform: el.style.transform || 'none' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      el.style.transform = '';
+      el.style.setProperty('--yes', 0); el.style.setProperty('--no', 0);
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+
   return { stage, controls, show, decide };
 }
-// the → and ← keys on To-Day's cards: done, and back in the To-Do's (a pile card is decided in its popup, with the same keys)
+// the → and ← keys: on the pile screen, Today and Not today for the top card; on To-Day's cards, done and back in the To-Do's
+// (in a card's popup on the pile screen they're Today and Not today too)
 document.addEventListener('keydown', e => {
   if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || document.querySelector('dialog[open]') || e.target.closest('input, textarea, .drag-handle')) return;
-  if (view === 'home' && home?.top?.el.isConnected) { e.preventDefault(); settleTop(home.top.c, home.top.el, e.key === 'ArrowRight' ? 'done' : 'todo'); }
+  const right = e.key === 'ArrowRight';
+  if (view === 'pick' && pickPile) { e.preventDefault(); pickPile.decide(right ? 'today' : 'later'); }
+  else if (view === 'home' && home?.top?.el.isConnected) { e.preventDefault(); settleTop(home.top.c, home.top.el, right ? 'done' : 'todo'); }
 });
 const yayCard = () => h('div', { class: 'card sort-card yay-card' }, h('p', {}, 'Yay, no To-Do’s!'));
 
@@ -349,7 +379,7 @@ function showPick() {
   app.className = 'pick-view';
   app.replaceChildren(header(dateChip()), pileTiles('todo'),
     h('div', { class: 'today-head' }, h('h1', { class: 'todo-title' }, 'To-Do’s')),
-    firstToday && h('p', { class: 'pick-sub' }, hello()),
+    ...(firstToday ? [h('p', { class: 'pick-sub' }, hello())] : []),
     h('section', { class: 'pick-screen' }, p.stage, p.controls), addBar);
   p.show();
 }

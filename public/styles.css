@@ -172,16 +172,16 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .welcome { max-width: 34ch; padding-top: 18px; }
 /* the welcome (where Doable opens): welcome back, the hello, what's waiting, and two big buttons */
 .start-title { margin-bottom: 8px; }
-.start-hello { margin: 0; color: var(--ink); font: 400 18px/26px var(--text); }
-.start-status { margin: 4px 0 0; color: var(--muted); font: 400 16px/24px var(--text); }
+.start-hello { margin: 0; color: var(--ink); font: 400 18px/26px var(--text); text-align: center; }
+.start-status { margin: 4px 0 0; color: var(--muted); font: 400 16px/24px var(--text); text-align: center; text-wrap: balance; }
 .start-actions { display: grid; gap: 14px; margin-top: 30px; }
 .start-actions .btn { min-height: 64px; font-size: 17px; }
 
 /* ------------------------------------------------------------ Today */
 /* the three piles across the top: icon and count, then the name and what a tap does */
 /* the three piles: pills with the name and a count badge */
-.tiles { display: flex; gap: 8px; margin-top: 26px; }
-.tile { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 12px 0 16px;
+.tiles { display: flex; gap: 8px; margin-top: 26px; }   /* the four share the width of the page */
+.tile { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 12px 0 16px;
   border: 0; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
 .tile[aria-current="page"]:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--forest), var(--shadow-hover); }
 /* the tile for the screen you're on goes dark */
@@ -205,7 +205,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 @media (max-width: 374px) { .tiles { gap: 3px; } .tile { gap: 3px; padding: 0 4px 0 6px; } .tile-label { font-size: 12.5px; } }
 @media (max-width: 340px) { .tile-label { font-size: 12px; letter-spacing: -.01em; } .tile b { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
 /* To-Day's heading */
-.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 34px 0 18px; }
+.today-head { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 34px 0 18px; text-align: center; }
 .today-title, .todo-title { margin: 0; white-space: nowrap; }
 /* the pile screen: the greeting (or Pick today's To-Do's) under the title */
 .pick-sub { margin: -8px 0 4px; color: var(--muted); font: 400 16px/22px var(--text); }
@@ -292,7 +292,7 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 .password-form .actions { margin-top: 6px; }
 
 /* ------------------------------------------------------------ Done history */
-.page-title { margin: 32px 0 16px; }
+.page-title { margin: 32px 0 16px; text-align: center; }
 .search-wrap { position: relative; display: flex; align-items: center; }
 .search-wrap .glass { position: absolute; left: 15px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search-wrap .glass svg { width: 22px; height: 22px; }

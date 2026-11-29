@@ -8,7 +8,7 @@
 
 A card can also be given a **date**. It's put away until then, and on the day it pops back into your To-Do’s by itself, so you don't have to remember it.
 
-Every main screen has the same top: the logo on the left (with the strapline *to-do, to-day, ta-dah!* in small green letters under doable), today’s date and the **•••** menu on the right, and four pills: **Add**, **Organise** (your To-Do’s), **Today** (your To-Day’s) and **Done** (your Ta-Dah’s). Organise, Today and Done show their counts in a green badge; Add has a plus. They all look alike; the one you’re on goes dark, with a white badge. With a mouse, hovering one shows what it is. The pages keep their headings: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the welcome from anywhere, and on a phone Back does too.
+Every main screen has the same top: the logo on the left (with the strapline *to-do, to-day, ta-dah!* in small green letters under doable), today’s date and the **•••** menu on the right, and four pills: **Add**, **Organise** (your To-Do’s), **Today** (your To-Day’s) and **Done** (your Ta-Dah’s). Organise, Today and Done show their counts in a green badge; Add has a plus. They share the full width of the page and all look alike; the one you’re on goes dark, with a white badge. Page headings and the welcome are centred. With a mouse, hovering one shows what it is. The pages keep their headings: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the welcome from anywhere, and on a phone Back does too.
 
 ## The welcome
 
@@ -20,7 +20,7 @@ The **Add** pill opens a blank card from any page: type what needs doing (or tap
 
 ## Organise: pick today’s To-Do’s
 
-The pile screen is laid out like To-Day’s: the **To-Do’s** title on the left, then the pile. (New cards come from the **Add** pill.) The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
+The pile screen is laid out like To-Day’s: the **To-Do’s** title, centred, then the pile. (New cards come from the **Add** pill.) The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
 
 - Above the pile it says which way to swipe: *Swipe left to do another day* on the left, *Swipe right to do today* on the right. The top card shows its to-do, with a pencil in its corner (tap it to open and edit). **Swipe it** right for **Today** or left for **Not today** (on a computer, the → and ← keys). Or **tap it** and it opens in the same popup as on To-Day’s: its name and details to edit, its date, and three choices, **Not today**, **Today** and a small **Bin it** (with Undo). Choose one and the popup shows the next card, so you can go through the pile there; × closes it.
 - Up to two paper edges sit behind the top card. It looks like a real index card: warm matte paper with a fine border and the faintest grain, a coral rule along the top, and pale writing lines. The to-do’s name sits on the top line, with its details on the lines underneath, smaller and softer (as many lines as fit; then they trail off with …). It’s 3:2 and about 80% of the screen’s width; a long name wraps onto more lines and the card grows to fit. **Today** adds it to today's list and brings up the next card (in the popup, or straight from the pile with a swipe).

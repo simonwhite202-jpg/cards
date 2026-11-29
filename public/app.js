@@ -859,8 +859,9 @@ function showDone() {
     return [h('h3', { class: 'day-head' }, tadahs(list.length), ''), h('div', { class: 'rows' }, list.map(c => doneCard(c, true)))];
   }
 
-  // a completed task: a green tick and its name (in the calendar, when it was done; in a search, which day too); tap to
-  // open it in place (name and details editable, Put back in To-Do's, Bin it). withDay: true, false, or null for the list.
+  // a completed task: a green tick and its name (in the calendar, when it was done; in a search, which day too), and a bin
+  // on the right; tap it to open it in place (name and details editable, Put back in To-Do's, Bin it). withDay: true, false,
+  // or null for the list.
   function doneCard(c, withDay) {
     const isOpen = openId === c.id;
     const when = withDay ? `${onDay(c.done_at, 'Done')} at ${timeOf(c.done_at)}` : `Done at ${timeOf(c.done_at)}`;
@@ -870,7 +871,8 @@ function showDone() {
       h('span', { class: 'what' }, isOpen ? '' : h('span', { class: 't' }, c.text, noteMark(c)),
         isOpen || withDay !== null ? h('span', { class: 'sub' }, when) : ''),
       isOpen ? h('span', { class: 'chev', html: ICON.up }) : '');
-    if (!isOpen) return h('article', { class: 'done-card' }, head);
+    if (!isOpen) return h('article', { class: 'done-card' }, head,       // and a bin on the right: binned (with Undo), unopened
+      h('button', { class: 'row-bin', type: 'button', 'aria-label': `Bin it: ${c.text}`, html: ICON.bin, onclick: () => throwAway(c) }));
     const name = h('textarea', { class: 'sheet-name', rows: 1, maxlength: 500, 'aria-label': 'Name', enterkeyhint: 'done' });
     name.value = c.text;
     const grow = () => { name.style.height = 'auto'; name.style.height = `${name.scrollHeight}px`; };

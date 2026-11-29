@@ -361,6 +361,15 @@ button.cell:hover .n { background: var(--sage); }
 .ok svg { width: 24px; height: 24px; stroke-width: 2.6; }
 .chev { flex: none; color: var(--ink); }
 @media (hover: hover) { .done-card:not(.open):hover { box-shadow: 0 0 0 1px var(--leaf), var(--shadow-hover); } }
+/* the bin on a Ta-Dah's row, on the right */
+.done-card:not(.open) { display: flex; align-items: center; }
+.done-card:not(.open) .done-head { flex: 1; min-width: 0; padding-right: 4px; }
+.row-bin { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 7px; padding: 0; border: 0; border-radius: 10px;
+  background: none; color: var(--muted); cursor: pointer; transition: background .15s, color .15s, transform .15s; }
+.row-bin svg { width: 22px; height: 22px; stroke-width: 1.8; }
+@media (hover: hover) { .row-bin:hover { background: var(--sage); color: var(--ink); } }
+.row-bin:active { transform: scale(.94); }
+.row-bin:focus-visible { outline: 2px solid var(--forest); outline-offset: -2px; }
 /* the list: a section for each day, a line between them; Show earlier at the bottom */
 .done-body .day + .day { margin-top: 24px; border-top: 1px solid var(--border); }
 .done-body .earlier { display: flex; margin: 24px auto 0; }

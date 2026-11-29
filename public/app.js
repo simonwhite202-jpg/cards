@@ -264,7 +264,7 @@ const rulePile = () => requestAnimationFrame(() => document.querySelectorAll('.p
 addEventListener('resize', rulePile);
 document.fonts?.ready.then(rulePile);
 
-// ------------------------------------------------------------------ Organise: the To-Do's, to pick today's
+// ------------------------------------------------------------------ the To-Do's tab: every To-Do, to pick today's
 // Every card in the To-Do's (cards dated for today and yesterday's unfinished ones on top, then the rest), each with
 // + Today. Tap a card to open it: edit it, give it a date, bin it. With nothing in the pile, it says so and points to Add.
 let todoList = null;
@@ -317,15 +317,15 @@ function showHome() {
   paint();
 }
 
-// The three tabs under the header: Organise (the To-Do's pile, to pick today's), Today (To-Day's, one card at a time) and
+// The three tabs under the header: To-Do's (every To-Do, to pick today's), Today (To-Day's, one card at a time) and
 // Ta-Dah's (the ones you've done). Hovering one (with a mouse) shows what you do there.
 const TILES = {
-  todo: { label: 'Organise', tip: 'Pick today’s', go: () => showPick() },
+  todo: { label: 'To-Do’s', tip: 'Pick today’s', go: () => showPick() },
   today: { label: 'Today', tip: 'Do them', go: () => {
     if (view !== 'home') return toToday();
     scrollTo({ top: 0, behavior: 'smooth' });                                                  // already here
   } },
-  done: { label: 'Ta-Dah’s', tip: 'Look back', go: () => showDone() },
+  done: { label: 'Done', tip: 'Look back', go: () => showDone() },
 };
 // the three tabs for a screen; `current` is the one it's on (none on the welcome)
 let nav = null;
@@ -347,7 +347,8 @@ function tile(name, current) {
     label);                                                 // a tab: its name and a round count
   return { el, stack: label, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;
-    el.setAttribute('aria-label', `${t.label}: ${n} ${n === 1 ? NAMES[name].replace('’s', '') : NAMES[name]}${name === 'done' ? ' today' : ''}`);
+    const what = name === 'todo' ? 'waiting' : `${n === 1 ? NAMES[name].replace('’s', '') : NAMES[name]}${name === 'done' ? ' today' : ''}`;
+    el.setAttribute('aria-label', `${t.label}: ${n} ${what}`);       // To-Do’s: 3 waiting · Today: 2 To-Day’s · Done: 1 Ta-Dah today
   } };
 }
 

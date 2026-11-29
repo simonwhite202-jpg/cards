@@ -166,6 +166,12 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* nothing in the pile: a card that says so */
 /* To-Do's with nothing in it */
 .welcome { max-width: 34ch; padding-top: 18px; }
+/* the welcome (where Doable opens): welcome back, the hello, what's waiting, and two big buttons */
+.start-title { margin-bottom: 8px; }
+.start-hello { margin: 0; color: var(--ink); font: 400 18px/26px var(--text); }
+.start-status { margin: 4px 0 0; color: var(--muted); font: 400 16px/24px var(--text); }
+.start-actions { display: grid; gap: 14px; margin-top: 30px; }
+.start-actions .btn { min-height: 64px; font-size: 17px; }
 
 /* ------------------------------------------------------------ Today */
 /* the three piles across the top: icon and count, then the name and what a tap does */

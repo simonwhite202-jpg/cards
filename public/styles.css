@@ -338,16 +338,33 @@ button.cell:hover .n { background: var(--sage); }
 .day-head span { color: var(--muted); }
 .rows { display: flex; flex-direction: column; gap: 12px; }
 .note { margin: 6px 0; color: var(--muted); }
-/* a completed task: tap to open it in place */
-.done-card { padding: 0; }
-.done-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 20px 14px 14px 18px; border: 0; background: none; text-align: left; }
-.done-head .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* a Ta-Dah: a green tick and its name on a plain white row; tap to open it in place */
+.done-card { padding: 0; background: var(--paper); border-radius: 14px; box-shadow: 0 0 0 1px var(--border), var(--shadow); transition: box-shadow .15s; }
+.done-head { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 14px 16px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.done-head .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .done-head .t { overflow-wrap: anywhere; }
-.done-head .sub { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; }
-.ok { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--leaf); color: var(--on-fill); }
-.ok svg { width: 14px; height: 14px; stroke-width: 3; }
+.done-head .sub { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.ok { flex: none; display: grid; place-items: center; color: var(--leaf); }
+.ok svg { width: 24px; height: 24px; stroke-width: 2.6; }
 .chev { flex: none; color: var(--ink); }
-/* a To-Do saved for a day */
+@media (hover: hover) { .done-card:not(.open):hover { box-shadow: 0 0 0 1px var(--leaf), var(--shadow-hover); } }
+/* the list: a section for each day, a line between them; Show earlier at the bottom */
+.done-body .day + .day { margin-top: 24px; border-top: 1px solid var(--border); }
+.done-body .earlier { display: flex; margin: 24px auto 0; }
+/* the heading, with the Calendar button beside it (just its icon on the smallest phones) */
+.done-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 30px 0 16px; }
+.done-top .page-title { margin: 0; text-align: left; }
+.cal-toggle { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px 0 10px; border: 1.5px solid var(--leaf); border-radius: 11px;
+  background: var(--paper); color: var(--leaf); font: 600 15px/1 var(--text); cursor: pointer; transition: background .15s, color .15s, transform .15s; }
+.cal-toggle svg { width: 20px; height: 20px; stroke-width: 2; }
+.cal-toggle[aria-pressed="true"] { background: var(--leaf); color: var(--paper); }
+@media (hover: hover) { .cal-toggle:hover { background: var(--leaf); color: var(--paper); } }
+.cal-toggle:active { transform: scale(.97); }
+.cal-toggle:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+@media (max-width: 350px) { .cal-label { display: none; } .cal-toggle { width: 40px; padding: 0; justify-content: center; } }
+/* a To-Do saved for a day (in the calendar): an index card */
+.due-card .done-head { padding: 20px 14px 14px 18px; }
+.due-card .done-head .sub { color: var(--ink); font-size: 15px; }
 .due-ico { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--sage); color: var(--forest); }
 .due-ico svg { width: 14px; height: 14px; stroke-width: 2.2; }
 .due-card .chev svg { width: 20px; height: 20px; color: var(--muted); }

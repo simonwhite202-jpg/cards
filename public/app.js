@@ -712,6 +712,7 @@ function showDone() {
   const today = dateKey();
   let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1), selected = today, openId = null;
   let query = '', found = [], foundFor = null, asked = 0, timer = 0;
+  let calOpen = false, back = 30, older = false;           // the list of the last `back` days, or (Calendar) the month
   const search = h('input', { class: 'search', type: 'search', placeholder: 'Search your Ta-Dah’s', 'aria-label': 'Search your Ta-Dah’s',
     enterkeyhint: 'search', autocomplete: 'off', spellcheck: 'false' });
   const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Clear the search', html: ICON.close,
@@ -720,7 +721,10 @@ function showDone() {
   const body = h('div', { class: 'done-body' });
   view = 'done'; home = null;
   app.className = 'done-view';
-  app.replaceChildren(header(), pileTiles('done'), h('h1', { class: 'page-title' }, 'See what you did'), wrap, body);
+  const calBtn = h('button', { class: 'cal-toggle', type: 'button', 'aria-label': 'Calendar', 'aria-pressed': 'false', onclick: () => {
+    calOpen = !calOpen; openId = null; calBtn.setAttribute('aria-pressed', String(calOpen)); render(); if (calOpen) fetchMonth();
+  } }, h('span', { html: ICON.cal }), h('span', { class: 'cal-label' }, 'Calendar'));
+  app.replaceChildren(header(), pileTiles('done'), h('div', { class: 'done-top' }, h('h1', { class: 'page-title' }, 'See what you did'), calBtn), wrap, body);
   doneView = { refresh: render };
   search.addEventListener('input', () => {
     clearTimeout(timer);
@@ -730,7 +734,19 @@ function showDone() {
     render();
   });
   render();
-  fetchMonth();
+  fetchRecent();
+
+  // the list: the last `back` days' Ta-Dah's (and whether there are any before them)
+  async function fetchRecent() {
+    const from = addDays(-(back - 1)), to = addDays(1), want = back, enc = encodeURIComponent;
+    from.setHours(0, 0, 0, 0); to.setHours(0, 0, 0, 0);
+    try {
+      const data = await api('GET', `/api/calendar?from=${enc(from.toISOString())}&to=${enc(to.toISOString())}&start=${today}&end=${today}`);
+      merge(data.cards);
+      if (want === back) older = !!data.older;
+      if (doneView) render();
+    } catch (e) { if (!e.quiet) toast(e.message); }
+  }
 
   // the weeks shown: Monday on or before the 1st, to Sunday on or after the last day
   function range() {
@@ -757,7 +773,20 @@ function showDone() {
     } catch (e) { if (!e.quiet) toast(e.message); }
   }
   function showMonth(m) { month = m; render(); fetchMonth(); }
-  function render() { if (view === 'done') body.replaceChildren(...(query ? results() : calendar())); }
+  function render() { if (view === 'done') body.replaceChildren(...(query ? results() : calOpen ? calendar() : recent())); }
+
+  // Today (always), then each earlier day with Ta-Dah's, newest first; Show earlier for the 30 days before
+  function recent() {
+    const { done: days } = byDay(), out = [];
+    for (let i = 0; i < back; i++) {
+      const k = dateKey(addDays(-i)), list = (days.get(k) || []).slice().sort((a, b) => b.done_at.localeCompare(a.done_at));
+      if (i && !list.length) continue;
+      out.push(h('section', { class: 'day' }, h('h3', { class: 'day-head' }, dayName(k)),
+        list.length ? h('div', { class: 'rows' }, list.map(c => doneCard(c, null))) : h('p', { class: 'note' }, 'No Ta-Dah’s yet today. The first one’s the best.')));
+    }
+    if (older) out.push(h('button', { class: 'btn secondary earlier', type: 'button', onclick: () => { back += 30; fetchRecent(); } }, 'Show earlier'));
+    return out;
+  }
 
   // what's on each day: the Ta-Dah's done then, and the To-Do's saved for it (still waiting for a day ahead, or back
   // in the To-Do's today)
@@ -819,16 +848,18 @@ function showDone() {
     return [h('h3', { class: 'day-head' }, tadahs(list.length), ''), h('div', { class: 'rows' }, list.map(c => doneCard(c, true)))];
   }
 
-  // a completed task: its name and when it was done; tap to open it in place (name and details editable, Put back in To do)
+  // a completed task: a green tick and its name (in the calendar, when it was done; in a search, which day too); tap to
+  // open it in place (name and details editable, Put back in To-Do's, Bin it). withDay: true, false, or null for the list.
   function doneCard(c, withDay) {
     const isOpen = openId === c.id;
     const when = withDay ? `${onDay(c.done_at, 'Done')} at ${timeOf(c.done_at)}` : `Done at ${timeOf(c.done_at)}`;
     const toggle = () => { openId = isOpen ? null : c.id; render(); };
     const head = h('button', { class: 'done-head', type: 'button', 'aria-expanded': String(isOpen), onclick: toggle },
+      h('span', { class: 'ok', html: ICON.check }),
       h('span', { class: 'what' }, isOpen ? '' : h('span', { class: 't' }, c.text, noteMark(c)),
-        h('span', { class: 'sub' }, h('span', { class: 'ok', html: ICON.check }), when)),
-      h('span', { class: 'chev', html: isOpen ? ICON.up : ICON.down }));
-    if (!isOpen) return h('article', { class: 'card done-card' }, head);
+        isOpen || withDay !== null ? h('span', { class: 'sub' }, when) : ''),
+      isOpen ? h('span', { class: 'chev', html: ICON.up }) : '');
+    if (!isOpen) return h('article', { class: 'done-card' }, head);
     const name = h('textarea', { class: 'sheet-name', rows: 1, maxlength: 500, 'aria-label': 'Name', enterkeyhint: 'done' });
     name.value = c.text;
     const grow = () => { name.style.height = 'auto'; name.style.height = `${name.scrollHeight}px`; };

@@ -38,9 +38,10 @@ In your Ta-Dah’s, a small lines icon on a card shows it has details.
 
 ## Ta-Dah’s
 
-Tap the **Ta-Dah’s** tab; the page is headed **See what you did**.
-- **Search your Ta-Dah’s** at the top finds them by name or details.
-- The **calendar** opens on this month with today selected. Days with Ta-Dah’s have a green dot, and days you’ve saved a card for have a coral one. Tap a day to see its To-Do’s (the cards saved for it) and its Ta-Dah’s (what you did, in order, with the time). A past day with nothing done is *a rest day*; a day ahead with nothing saved says *Nothing saved for this day yet.*
+Tap the **Ta-Dah’s** tab; the page is headed **See what you did**, with a **Calendar** button beside it (just its icon on the smallest phones).
+- **Search your Ta-Dah’s** under the heading finds them by name or details.
+- Below it, what you did, day by day, newest first: **Today** (or *No Ta-Dah’s yet today. The first one’s the best.*), then **Yesterday** and each earlier day you did something, with a line between the days. Each Ta-Dah is a white row with a green tick and its name. The list covers the last 30 days; **Show earlier** (there when there are older ones) adds 30 more.
+- **Calendar** swaps the list for the month (the button fills in green; tap it again for the list). It opens on this month with today selected. Days with Ta-Dah’s have a green dot, and days you’ve saved a card for have a coral one. Tap a day to see its To-Do’s (the cards saved for it) and its Ta-Dah’s (what you did, in order, with the time). A past day with nothing done is *a rest day*; a day ahead with nothing saved says *Nothing saved for this day yet.*
 - Under today, **Coming up** lists every card saved for a day ahead, soonest first (*Saved for tomorrow*, *Saved for Tuesday 8 December*…). Tap one to open it: change or take off its date, **Today**, or **Bin it**.
 - Tap a Ta-Dah to open it in place: its name and details are editable; **Put back in To-Do’s** puts it back in the pile, and **Bin it** gets rid of it (with Undo).
 

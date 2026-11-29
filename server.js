@@ -288,7 +288,8 @@ function calendar(user, url) {
   const q = k => url.searchParams.get(k);
   if (!isIso(q('from')) || !isIso(q('to')) || !isDate(q('start')) || !isDate(q('end'))) fail(400, 'Bad dates.');
   return { cards: all(CARD + ` WHERE user_id=? AND ((pile='done' AND done_at >= ? AND done_at < ?)
-    OR (pile IN ('todo','today','later') AND due_on BETWEEN ? AND ?))`, user.id, q('from'), q('to'), q('start'), q('end')) };
+    OR (pile IN ('todo','today','later') AND due_on BETWEEN ? AND ?))`, user.id, q('from'), q('to'), q('start'), q('end')),
+    older: !!get(`SELECT 1 FROM cards WHERE user_id=? AND pile='done' AND done_at < ? LIMIT 1`, user.id, q('from')) };   // any Ta-Dah's before these
 }
 
 // Every card (done or not) containing all the words searched for, in its words or notes, most recent first.

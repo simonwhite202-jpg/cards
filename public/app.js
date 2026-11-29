@@ -134,13 +134,12 @@ async function load() {
   route();
 }
 
-// Doable always opens on To-Do's (the pile); the first time each day it says hello there. Once open, it stays on whichever
-// screen you're on.
+// Doable always opens on Add (home), and a new day starts there too. Once open, it stays on whichever screen you're on.
 function route() {
   if (document.querySelector('dialog[open]')) return paint();          // don't pull the screen from under an open popup
-  if (state.sortedOn !== dateKey()) { if (view !== 'pick') showPick(); }   // a new day: To-Do's
-  else if (view === 'pick' || view === 'done' || (view === 'home' && home)) paint();   // already on a screen: stay there
-  else showPick();                                                       // opening Doable, or signing in: To-Do's first
+  if (state.sortedOn !== dateKey()) { if (view !== 'add') showAdd(); }   // a new day: Add
+  else if (view === 'add' || view === 'pick' || view === 'done' || (view === 'home' && home)) paint();   // already on a screen: stay there
+  else showAdd();                                                        // opening Doable, or signing in: Add first
 }
 function markSorted() {
   const today = dateKey();
@@ -210,7 +209,7 @@ function throwAway(c) {
 // ------------------------------------------------------------------ every screen: the logo, and the ••• menu
 // the logo on the left; on the right, anything a screen adds (Today's date) and the ••• menu
 function header(extra = '') {
-  return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: pick today’s To-Do’s', onclick: () => showPick() }, logo('span')),
+  return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: home', onclick: () => toAdd() }, logo('span')),
     h('div', { class: 'bar-end' }, extra,
       h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', html: ICON.dots, onclick: openMenu })));
 }
@@ -226,14 +225,14 @@ function openMenu(e) {
   Object.assign(d.style, { top: `${at.bottom + 8}px`, right: `${Math.max(12, innerWidth - at.right)}px` });
 }
 
-// Screens opened from Today (picking again, Done history) go into the browser's history, so Back returns to Today.
-function opened(name) { if (view === 'home') history.pushState({ doable: name }, ''); }
-function toToday() {
-  if (history.state?.doable) return history.back();         // the popstate below brings Today back
-  goToday();
+// Screens opened from Add (home) go into the browser's history, so Back (on a phone) returns to Add.
+function opened(name) { if (view === 'add') history.pushState({ doable: name }, ''); }
+function toAdd() {
+  if (history.state?.doable) return history.back();         // the popstate below brings Add back
+  showAdd();
 }
-function goToday() { if (view === 'pick') markSorted(); showHome(); }
-window.addEventListener('popstate', () => { if (view === 'pick' || view === 'done') goToday(); });
+function toToday() { if (view === 'pick') markSorted(); showHome(); }
+window.addEventListener('popstate', () => { if (view === 'pick' || view === 'done' || view === 'home') showAdd(); });
 
 // ------------------------------------------------------------------ the pile
 // The top card of the To do pile, fanned out over the rest, with Not today and Today underneath. Today adds it to today's
@@ -337,13 +336,11 @@ document.addEventListener('keydown', e => {
   if (view === 'pick' && pickPile) { e.preventDefault(); pickPile.decide(right ? 'today' : 'later'); }
   else if (view === 'home' && home?.top?.el.isConnected) { e.preventDefault(); settleTop(home.top.c, home.top.el, right ? 'done' : 'back'); }
 });
-// To-Do's with nothing in it: a welcome, and a nudge to add cards (a new account gets the first-time welcome)
+// To-Do's with nothing in it: a nudge to add cards
 function welcome() {
-  const fresh = !state.doneCount && !pile('today').length && !pile('later').length;
   return h('div', { class: 'more welcome' },
-    h('h2', {}, fresh ? 'Welcome to Doable!' : 'Welcome back!'),
-    h('p', { class: 'hint' }, fresh ? 'Start your To-Do’s pile: tap Add a card below and write down one thing that needs doing. Add as many as you like.'
-      : 'Your To-Do’s pile is empty. Tap Add a card below for anything that needs doing.'));
+    h('h2', {}, 'Nothing to organise yet.'),
+    h('p', { class: 'hint' }, 'Your To-Do’s pile is empty. Tap Add a card below and write down anything that needs doing.'));
 }
 
 // A pile card: the task's name on the top writing line, its details on the lines underneath. A long name makes the card
@@ -365,6 +362,37 @@ const rulePile = () => requestAnimationFrame(() => document.querySelectorAll('.p
 addEventListener('resize', rulePile);
 document.fonts?.ready.then(rulePile);
 
+// ------------------------------------------------------------------ Add: home
+// Where Doable opens, and where the logo (and Back, on a phone) comes back to: a welcome and hello, a line about what's
+// waiting, and two ways on: Add new cards (a blank card, with Not today and Today) or Organise my day (the To-Do's pile).
+let addView = null;
+function showAdd() {
+  document.querySelectorAll('dialog').forEach(d => d.close());
+  markSorted();
+  view = 'add'; home = null; doneView = null;
+  const fresh = !state.doneCount && !pile('todo').length && !pile('today').length && !pile('later').length;
+  const status = h('p', { class: 'add-status' });
+  addView = { refresh: () => { status.replaceChildren(...unbroken(waitingLine())); } };
+  app.className = 'add-view';
+  app.replaceChildren(header(dateChip()), pileTiles('add'),
+    h('h1', { class: 'page-title add-title' }, fresh ? 'Welcome to Doable!' : 'Welcome back!'),
+    h('p', { class: 'add-hello' }, hello()), status,
+    h('div', { class: 'add-actions' },
+      h('button', { class: 'btn add-cards', type: 'button', onclick: () => openNewCard('pile') }, h('span', { html: ICON.plus }), 'Add new cards'),
+      h('button', { class: 'btn organise', type: 'button', onclick: () => showPick() }, h('span', { html: ICON.cards }), 'Organise my day')));
+  addView.refresh();
+}
+// the piles' names never break at their hyphens (To- / Day’s)
+const unbroken = text => text.split(/(To-Do’s|To-Day’s|Ta-Dah’s|To-Do|Ta-Dah)/).map((t, i) => i % 2 ? h('span', { class: 'nb' }, t) : t);
+// what's waiting: To-Do's to organise, and what's on To-Day's
+function waitingLine() {
+  const todo = pile('todo').length, today = pile('today').filter(c => !c.leaving).length;
+  if (!todo && !today) return state.doneCount || pile('later').length ? 'Your To-Do’s pile is empty. Add a few cards to get going.'
+    : 'Start by adding a few cards: anything that needs doing, big or small.';
+  if (!todo) return `Nothing left to organise, and ${today} on To-Day’s.`;
+  return `You’ve got ${todos(todo)} to organise${today ? ` and ${today} on To-Day’s` : ''}.`;
+}
+
 // ------------------------------------------------------------------ the first screen: pick today's tasks
 // Each day opens here: Hello, the date, and the pile to swipe through (cards dated for today and yesterday's unfinished
 // ones on top, then the rest of the To do pile): Today or Not today. The end of the pile goes to Today, and so does Today
@@ -373,10 +401,8 @@ document.fonts?.ready.then(rulePile);
 let pickPile = null;
 function showPick() {
   document.querySelectorAll('dialog').forEach(d => d.close());
-  const firstToday = state.sortedOn !== dateKey();          // the day's first look at the pile: hello
   opened('pick');
   view = 'pick'; home = null; doneView = null;
-  const greeting = firstToday ? h('p', { class: 'pick-sub' }, hello()) : null;
   const guide = swipeGuide('Swipe left to do another day', 'Swipe right to do today');
   const p = cardPile({
     onEnd: picked => {
@@ -384,7 +410,7 @@ function showPick() {
       toToday();
       toast(`That’s the lot! ${picked ? `${picked} on your To-Day’s.` : 'Nothing picked. A free day.'}`);
     },
-    onShow: has => { if (greeting) greeting.hidden = !has; guide.hidden = !has; },   // an empty pile has its own welcome
+    onShow: has => { guide.hidden = !has; },                // an empty pile has its own words
     onEmpty: (stage, controls) => { stage.replaceChildren(welcome()); controls.replaceChildren(); },
   });
   pickPile = p;
@@ -392,8 +418,7 @@ function showPick() {
     h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('pile') }, h('span', { html: ICON.plus }), 'Add a card'));
   app.className = 'pick-view';
   app.replaceChildren(header(dateChip()), pileTiles('todo'),
-    h('div', { class: 'today-head' }, h('h1', { class: 'todo-title' }, 'To-Do’s')),
-    ...(greeting ? [greeting] : []), guide,
+    h('div', { class: 'today-head' }, h('h1', { class: 'todo-title' }, 'To-Do’s')), guide,
     h('section', { class: 'pick-screen' }, p.stage, p.controls), addBar);
   p.show();
 }
@@ -401,6 +426,7 @@ function showPick() {
 // With nothing (left) for today, the pile is there instead, to pick from.
 function showHome() {
   document.querySelectorAll('dialog').forEach(d => d.close());
+  opened('home');
   const dateLine = dateChip();
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
   const addBar = h('div', { class: 'add-bar' },
@@ -415,36 +441,38 @@ function showHome() {
   paint();
 }
 
-// The three piles across the top: To-Do’s (Pick more: the pile screen), To-Day’s (this screen; Do them: one card at a time)
-// and Ta-Dah’s (Look back: the Ta-Dah’s screen).
+// The four pills across the top: Add (home: add cards, or organise your day), Organise (the To-Do's pile, to pick today's),
+// Act (To-Day's, one card at a time) and Done (the Ta-Dah's). Hovering one (with a mouse) shows its page's name.
 const TILES = {
-  todo: { icon: 'clipboard', action: 'Pick more', go: () => showPick() },
-  today: { icon: 'sun', action: 'Do them', go: () => {
+  add: { label: 'Add', tip: 'Add cards', go: () => toAdd() },
+  todo: { label: 'Organise', tip: 'To-Do’s', go: () => showPick() },
+  today: { label: 'Act', tip: 'To-Day’s', go: () => {
     if (view !== 'home') return toToday();
     scrollTo({ top: 0, behavior: 'smooth' });                                                  // already here
   } },
-  done: { icon: 'check', action: 'Look back', go: () => showDone() },
+  done: { label: 'Done', tip: 'Ta-Dah’s', go: () => showDone() },
 };
-// the three tiles for a screen; `current` is the one it's on
+// the four pills for a screen; `current` is the one it's on
 let nav = null;
 function pileTiles(current) {
-  nav = { todo: tile('todo', current), today: tile('today', current), done: tile('done', current) };
+  nav = { add: tile('add', current), todo: tile('todo', current), today: tile('today', current), done: tile('done', current) };
   tileCounts();
-  return h('nav', { class: 'tiles', 'aria-label': 'Piles' }, nav.todo.el, nav.today.el, nav.done.el);
+  return h('nav', { class: 'tiles', 'aria-label': 'Pages' }, nav.add.el, nav.todo.el, nav.today.el, nav.done.el);
 }
 function tileCounts() {
   if (!nav) return;
-  nav.todo.set(pile('todo').length);
+  nav.todo.set(pile('todo').length);   // (Add has no count)
   nav.today.set(pile('today').filter(c => !c.leaving).length);
   nav.done.set(state.doneToday);
 }
 function tile(name, current) {
-  const t = TILES[name], count = h('b');
-  const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: t.go, 'data-action': t.action, ...(name === current && { 'aria-current': 'page' }) },
-    h('span', { class: 'tile-label' }, NAMES[name]), count);   // a pill: the name and its count
+  const t = TILES[name], count = name === 'add' ? h('b', { class: 'plus', html: ICON.plus }) : h('b');
+  const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: t.go, 'data-action': t.tip, ...(name === current && { 'aria-current': 'page' }),
+    'aria-label': name === 'add' ? 'Add: add cards' : null },
+    h('span', { class: 'tile-label' }, t.label), count);    // a pill: its name and a count (Add: a plus)
   return { el, stack: count, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;
-    el.setAttribute('aria-label', `${NAMES[name]}${name === 'done' ? ' today' : ''}: ${n}. ${t.action}`);
+    el.setAttribute('aria-label', `${t.label}: ${n} ${n === 1 ? NAMES[name].replace('’s', '') : NAMES[name]}${name === 'done' ? ' today' : ''}`);
   } };
 }
 
@@ -459,6 +487,7 @@ function paint() {
     else if (!home.finishing) showTop(today);
   }
   if (view === 'done' && doneView) doneView.refresh();
+  if (view === 'add' && addView) addView.refresh();
 }
 
 // Nothing (left) on To-Day’s. With To-Do’s waiting, it says how many and asks you to pick some (Fancy a few more? once
@@ -490,7 +519,7 @@ function restToday() { try { localStorage.setItem(REST, dateKey()); } catch {} }
 function backAtIt() { try { localStorage.removeItem(REST); } catch {} }
 
 // To-Day’s as cards: the top card only, fanned over the rest, with Done. One thing at a time, against list paralysis.
-// Tap the card to open it. Done: the box ticks and it says Ta-Dah!, the card flies onto the Ta-Dah’s tile, the next comes up.
+// Tap the card to open it. Swipe right when it's done (Ta-Dah!), left to put it at the back of the pack; the next comes up.
 function showTop(today) {
   const top = today[0];
   const key = [top.id, top.text, top.notes || '', top.due_on || '', Math.min(today.length, 3)].join('|');

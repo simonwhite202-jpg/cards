@@ -8,7 +8,13 @@
 
 A card can also be given a **date**. It's put away until then, and on the day it pops back into your To-Do’s by itself, so you don't have to remember it.
 
-Every main screen (the pile, To-Day’s and Ta-Dah’s) has the same top: the logo on the left, today’s date and the **•••** menu on the right, and three pills, **To-Do’s**, **To-Day’s** and **Ta-Dah’s**, each with its count in a green badge, so you can move between them from anywhere (they all look alike; the one you’re on goes dark, with a white badge). The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the pile, to pick today's to-dos, from anywhere. On a phone, Back returns to Today.
+Every main screen has the same top: the logo on the left, today’s date and the **•••** menu on the right, and four pills: **Add**, **Organise** (your To-Do’s), **Act** (your To-Day’s) and **Done** (your Ta-Dah’s), each with its count in a green badge (Add has a plus), so you can move between them from anywhere. They all look alike; the one you’re on goes dark, with a white badge. With a mouse, hovering one shows its page’s name. The pages keep their headings: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to **Add** from anywhere, and on a phone Back does too.
+
+## Add: home
+
+Doable always opens on **Add** when you open it or sign in, and a new day starts there. It says *Welcome back!* (or *Welcome to Doable!* on a new account), the greeting (*Morning! Let’s make today doable.*), and what’s waiting (*You’ve got 5 To-Do’s to organise and 2 on To-Day’s.*), with two big buttons:
+- **Add new cards** opens a blank card, with **Not today** (into your To-Do’s) and **Today** (straight onto To-Day’s). You stay on Add, and the line about what’s waiting updates.
+- **Organise my day** opens the To-Do’s pile, to pick today’s.
 
 ## The look
 
@@ -18,17 +24,17 @@ Warm paper on a warm desk: Lexend throughout, a centred column (about 600px wide
 
 Doable talks like a cheerful friend with a pile of cards: playful in the moments (the morning hello, ticking a card off, an empty pile), plain on the buttons, and never a guilt trip. Its three piles are **To-Do’s**, **To-Day’s** and **Ta-Dah’s**, and it never says *tasks*; **Today** and **Not today** are the two answers for every card; ticking one off gets a *Ta-Dah!*
 
-## The first screen: pick today’s To-Do’s
+## Organise: pick today’s To-Do’s
 
-The pile screen is laid out like To-Day’s: the **To-Do’s** title on the left, a greeting under it the first time each day (*Morning! Let’s make today doable.*), the pile, and **+ Add a card** at the bottom. It opens a blank card with the same two choices as a card’s popup: **Not today** puts it at the bottom of your To-Do’s, and **Today** puts it straight on To-Day’s (pick a date with the calendar button first and it’s one **Save for …** button instead; Enter adds it to your To-Do’s). The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
+The pile screen is laid out like To-Day’s: the **To-Do’s** title on the left, the pile, and **+ Add a card** at the bottom. It opens a blank card with the same two choices as a card’s popup: **Not today** puts it at the bottom of your To-Do’s, and **Today** puts it straight on To-Day’s (pick a date with the calendar button first and it’s one **Save for …** button instead; Enter adds it to your To-Do’s). The pile has the cards dated for today and anything left from yesterday on top, then the rest of your to-dos.
 
 - Above the pile it says which way to swipe: *Swipe left to do another day* on the left, *Swipe right to do today* on the right. The top card shows its to-do, with a pencil in its corner (tap it to open and edit). **Swipe it** right for **Today** or left for **Not today** (on a computer, the → and ← keys). Or **tap it** and it opens in the same popup as on To-Day’s: its name and details to edit, its date, and three choices, **Not today**, **Today** and a small **Bin it** (with Undo). Choose one and the popup shows the next card, so you can go through the pile there; × closes it.
 - Up to two paper edges sit behind the top card. It looks like a real index card: warm matte paper with a fine border and the faintest grain, a coral rule along the top, and pale writing lines. The to-do’s name sits on the top line, with its details on the lines underneath, smaller and softer (as many lines as fit; then they trail off with …). It’s 3:2 and about 80% of the screen’s width; a long name wraps onto more lines and the card grows to fit. **Today** adds it to today's list and brings up the next card (in the popup, or straight from the pile with a swipe).
 - **Not today** puts it straight back at the bottom of the pile.
 - To give a card a date, open it and tap the **calendar** button in the popup (tomorrow at the earliest): *See you Tuesday! It’ll pop back into your To-Do’s then.* That day it’s back on top of the pile, marked with its date.
 - At the end of the pile (*That's the lot!*), or with **To-Day’s** in the ••• menu, you go to your To-Day’s.
-- Doable always opens on **To-Do’s** when you open it or sign in (the greeting shows only the first time each day). To-Day’s is a tap away on its tile, and getting to the end of the pile takes you there too.
-- **If the pile is empty,** it welcomes you and asks for cards instead of showing the pile. A new account gets *Welcome to Doable! Start your To-Do’s pile: tap Add a card below and write down one thing that needs doing. Add as many as you like.*; later it’s *Welcome back! Your To-Do’s pile is empty. Tap Add a card below for anything that needs doing.* (the greeting is left out). **+ Add a card** at the bottom adds a blank card to your To-Do’s, ready to pick.
+- **Act** (To-Day’s) is a tap away on its pill, and getting to the end of the pile takes you there too.
+- **If the pile is empty,** it says *Nothing to organise yet. Your To-Do’s pile is empty. Tap Add a card below and write down anything that needs doing.*
 
 ## To-Day’s
 
@@ -47,7 +53,7 @@ In your Ta-Dah’s, a small lines icon on a card shows it has details.
 
 ## Your Ta-Dah’s
 
-Tap the **Ta-Dah’s** tile, or choose **Ta-Dah’s** in the ••• menu.
+Tap the **Done** pill, or choose **Ta-Dah’s** in the ••• menu.
 - **Search your Ta-Dah’s** at the top finds them by name or details.
 - The **calendar** opens on this month with today selected. Days with Ta-Dah’s have a green dot, and days you’ve saved a card for have a coral one. Tap a day to see its To-Do’s (the cards saved for it) and its Ta-Dah’s (what you did, in order, with the time). A past day with nothing done is *a rest day*; a day ahead with nothing saved says *Nothing saved for this day yet.*
 - Under today, **Coming up** lists every card saved for a day ahead, soonest first (*Saved for tomorrow*, *Saved for Tuesday 8 December*…). Tap one to open it: change or take off its date, **Do today**, or **Bin it**.
@@ -55,7 +61,7 @@ Tap the **Ta-Dah’s** tile, or choose **Ta-Dah’s** in the ••• menu.
 
 ## A new day
 
-Today starts empty each morning. Anything left from yesterday goes back **on top** of the pile, with any dated cards whose day has come, so they come up first on the first screen.
+Today starts empty each morning. Anything left from yesterday goes back **on top** of the pile, with any dated cards whose day has come, so they come up first when you organise your day.
 
 ## Signing up and signing in
 

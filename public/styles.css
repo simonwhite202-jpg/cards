@@ -164,8 +164,15 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */
-/* To-Do's with nothing in it: the welcome */
+/* To-Do's with nothing in it */
 .welcome { max-width: 34ch; padding-top: 18px; }
+/* Add (home): welcome back, what's waiting, and two big buttons */
+.add-title { margin-bottom: 8px; }
+.add-hello { margin: 0; color: var(--ink); font: 400 18px/26px var(--text); }
+.add-status { margin: 4px 0 0; color: var(--muted); font: 400 16px/24px var(--text); }
+.nb { white-space: nowrap; }
+.add-actions { display: grid; gap: 14px; margin-top: 30px; }
+.add-actions .btn { min-height: 64px; font-size: 17px; }
 .add-card { padding-left: 14px; padding-right: 14px; white-space: nowrap; }
 
 /* ------------------------------------------------------------ Today */
@@ -181,6 +188,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .tile b { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
   background: var(--leaf); color: var(--on-fill); font: 700 12px/1 var(--text); font-variant-numeric: tabular-nums; }
 .tile[aria-current="page"] b { background: var(--on-fill); color: var(--forest); }
+.tile b.plus svg { width: 14px; height: 14px; stroke-width: 2.8; }
 /* with a mouse, hovering (or tabbing to) a pill shows what it does underneath: Pick more, Do them, Look back */
 .tile { position: relative; }
 .tile::after { content: attr(data-action); position: absolute; z-index: 5; top: calc(100% + 8px); left: 50%; translate: -50% -4px; padding: 5px 10px;
@@ -189,8 +197,11 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 @media (hover: hover) { .tile:hover::after { opacity: 1; translate: -50% 0; } }
 .tile:focus-visible::after { opacity: 1; translate: -50% 0; }
 /* on a phone the three share the width */
-@media (max-width: 400px) { .tiles { gap: 6px; } .tile { flex: 1 1 0; gap: 5px; padding: 0 6px; } .tile-label { font-size: 14px; letter-spacing: -.005em; } }
-@media (max-width: 350px) { .tiles { gap: 5px; } .tile { gap: 4px; padding: 0 4px; } .tile-label { font-size: 13px; letter-spacing: -.01em; } .tile b { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } }
+/* on a phone the four share the width, a little tighter on smaller phones */
+@media (max-width: 420px) { #app { padding: 0 16px; } .tiles { gap: 4px; } .tile { flex: 1 1 auto; gap: 4px; padding: 0 6px 0 8px; }
+  .tile-label { font-size: 13px; letter-spacing: -.005em; } .tile b { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } .tile b.plus svg { width: 12px; height: 12px; } }
+@media (max-width: 374px) { .tiles { gap: 3px; } .tile { gap: 3px; padding: 0 4px 0 6px; } .tile-label { font-size: 12.5px; } }
+@media (max-width: 340px) { .tile-label { font-size: 12px; letter-spacing: -.01em; } .tile b { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
 /* To-Day's heading */
 .today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 34px 0 18px; }
 .today-title, .todo-title { margin: 0; white-space: nowrap; }

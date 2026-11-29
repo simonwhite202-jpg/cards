@@ -318,14 +318,14 @@ function showHome() {
 }
 
 // The three tabs under the header: To-Do's (every To-Do, to pick today's), Today (To-Day's, one card at a time) and
-// Ta-Dah's (the ones you've done). Each page's heading says what you do there. Hovering a tab (with a mouse) says it too.
+// Ta-Dah's (the ones you've done). Each page's heading says what you do there.
 const TILES = {
-  todo: { label: 'To-Do’s', tip: 'Pick today’s', go: () => showPick() },
-  today: { label: 'Today', tip: 'Do them', go: () => {
+  todo: { label: 'To-Do’s', go: () => showPick() },
+  today: { label: 'Today', go: () => {
     if (view !== 'home') return toToday();
     scrollTo({ top: 0, behavior: 'smooth' });                                                  // already here
   } },
-  done: { label: 'Ta-Dah’s', tip: 'Look back', go: () => showDone() },
+  done: { label: 'Ta-Dah’s', go: () => showDone() },
 };
 // the three tabs for a screen; `current` is the one it's on (none on the welcome)
 let nav = null;
@@ -343,7 +343,7 @@ function tileCounts() {
 function tile(name, current) {
   const t = TILES[name], count = h('b', { class: 'tile-count', 'aria-hidden': 'true' });
   const label = h('span', { class: 'tile-label' }, h('span', { class: 'tile-name' }, t.label), count);
-  const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: t.go, 'data-action': t.tip, ...(name === current && { 'aria-current': 'page' }) },
+  const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: t.go, ...(name === current && { 'aria-current': 'page' }) },
     label);                                                 // a tab: its name and a round count
   return { el, stack: label, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;

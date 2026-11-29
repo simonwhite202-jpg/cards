@@ -206,12 +206,6 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 @media (hover: hover) { .tile:not([aria-current="page"]):hover .tile-label { border-bottom-color: var(--border); } }
 .tile:focus-visible { outline: none; }
 .tile:focus-visible .tile-label { outline: 2px solid var(--forest); outline-offset: -2px; border-radius: 8px; }
-/* with a mouse, hovering (or tabbing to) a tab shows what you do there: Pick today's, Do them, Look back */
-.tile::after { content: attr(data-action); position: absolute; z-index: 5; top: calc(100% + 8px); left: 50%; translate: -50% -4px; padding: 5px 10px;
-  border-radius: 8px; background: var(--ink); color: var(--paper); font: 500 13px/18px var(--text); white-space: nowrap; box-shadow: var(--shadow);
-  opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s; }
-@media (hover: hover) { .tile:hover::after { opacity: 1; translate: -50% 0; } }
-.tile:focus-visible::after { opacity: 1; translate: -50% 0; }
 /* the page's side margins on a phone */
 @media (max-width: 420px) { #app { padding: 0 16px; } .tile-label { font-size: 15px; gap: 5px; padding-inline: 4px; } .tile-count { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } }
 @media (max-width: 350px) { .tile-label { font-size: 14px; gap: 4px; padding-inline: 2px; } .tile-count { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }

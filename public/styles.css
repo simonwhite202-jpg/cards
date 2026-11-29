@@ -231,11 +231,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .empty p { max-width: 34ch; }
 
 /* writing a card: one box, with the microphone and + inside */
-/* Today: Add a card, at the bottom */
-.add-bar { position: sticky; z-index: 1; bottom: 0; margin-top: auto; padding: 24px 0 max(16px, env(safe-area-inset-bottom));
-  background: linear-gradient(to bottom, transparent, var(--warm-white) 26px); }
-.add-btn { width: 100%; min-height: 58px; font-size: 17px; }
-.add-btn svg { width: 22px; height: 22px; stroke-width: 2.4; }
+/* room at the bottom of every page (above a phone's home bar) */
+#app { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 /* the blank card: the microphone at its bottom right */
 .new-card .name-row { display: flex; align-items: flex-end; gap: 8px; }
 .new-card .sheet-name { min-height: 32px; }
@@ -354,7 +351,7 @@ button.cell:hover .n { background: var(--sage); }
 @keyframes fade { from { opacity: 0; } }
 
 /* ------------------------------------------------------------ toast */
-#toast { position: fixed; inset: auto 0 calc(max(16px, env(safe-area-inset-bottom)) + 86px); width: max-content; max-width: calc(100% - 40px); margin: 0 auto;
+#toast { position: fixed; inset: auto 0 calc(max(16px, env(safe-area-inset-bottom)) + 16px); width: max-content; max-width: calc(100% - 40px); margin: 0 auto;
   align-items: center; gap: 12px; padding: 6px 6px 6px 18px; border: 0; border-radius: var(--r); overflow: visible;
   background: var(--ink); color: var(--warm-white); box-shadow: var(--shadow-lift);
   opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; }

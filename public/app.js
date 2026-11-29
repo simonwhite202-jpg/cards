@@ -340,7 +340,7 @@ document.addEventListener('keydown', e => {
 function welcome() {
   return h('div', { class: 'more welcome' },
     h('h2', {}, 'Nothing to organise yet.'),
-    h('p', { class: 'hint' }, 'Your To-Do’s pile is empty. Tap Add a card below and write down anything that needs doing.'));
+    h('p', { class: 'hint' }, 'Your To-Do’s pile is empty. Tap Add at the top to write down anything that needs doing.'));
 }
 
 // A pile card: the task's name on the top writing line, its details on the lines underneath. A long name makes the card
@@ -378,7 +378,7 @@ function showAdd() {
     h('h1', { class: 'page-title add-title' }, fresh ? 'Welcome to Doable!' : 'Welcome back!'),
     h('p', { class: 'add-hello' }, hello()), status,
     h('div', { class: 'add-actions' },
-      h('button', { class: 'btn add-cards', type: 'button', onclick: () => openNewCard('pile') }, h('span', { html: ICON.plus }), 'Add new cards'),
+      h('button', { class: 'btn add-cards', type: 'button', onclick: () => openNewCard() }, h('span', { html: ICON.plus }), 'Add new cards'),
       h('button', { class: 'btn organise', type: 'button', onclick: () => showPick() }, h('span', { html: ICON.cards }), 'Organise my day')));
   addView.refresh();
 }
@@ -414,12 +414,10 @@ function showPick() {
     onEmpty: (stage, controls) => { stage.replaceChildren(welcome()); controls.replaceChildren(); },
   });
   pickPile = p;
-  const addBar = h('div', { class: 'add-bar' },
-    h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('pile') }, h('span', { html: ICON.plus }), 'Add a card'));
   app.className = 'pick-view';
   app.replaceChildren(header(dateChip()), pileTiles('todo'),
     h('div', { class: 'today-head' }, h('h1', { class: 'todo-title' }, 'To-Do’s')), guide,
-    h('section', { class: 'pick-screen' }, p.stage, p.controls), addBar);
+    h('section', { class: 'pick-screen' }, p.stage, p.controls));
   p.show();
 }
 // ------------------------------------------------------------------ Today: the date, the two piles, today's cards, the writing box
@@ -429,12 +427,10 @@ function showHome() {
   opened('home');
   const dateLine = dateChip();
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
-  const addBar = h('div', { class: 'add-bar' },
-    h('button', { class: 'btn primary add-btn', type: 'button', onclick: () => openNewCard('today') }, h('span', { html: ICON.plus }), 'Add a card'));
   const tiles = pileTiles('today');
   const guide = swipeGuide('Swipe left to put at back of pack', 'Swipe right when done');
   app.replaceChildren(header(dateLine), tiles,
-    h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s')), guide, list, addBar);
+    h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s')), guide, list);
   app.className = 'home';
   view = 'home'; doneView = null;
   home = { todoDeck: nav.todo, todayDeck: nav.today, doneDeck: nav.done, dateLine, list, guide };
@@ -500,7 +496,7 @@ function moreToday() {
   if (!waiting) return h('div', { class: 'more' },            // nothing in the pile either: just the words
     h('h2', {}, done ? 'Ta-Dah! All done.' : 'A clean slate!'),
     h('p', { class: 'hint' }, done ? 'If you want, add more cards, or just kick back and relax for a bit!'
-      : 'Nothing on To-Day’s and no To-Do’s waiting. Tap Add a card below to write one down.'));
+      : 'Nothing on To-Day’s and no To-Do’s waiting. Tap Add at the top to write one down.'));
   if (restingToday()) return h('div', { class: 'more rest' },
     h('h2', {}, done ? 'That’s a wrap.' : 'A rest day.'),
     h('p', { class: 'hint' }, done ? `${tadahs(state.doneToday)} today. See you tomorrow.` : 'Lovely. See you tomorrow.'));
@@ -675,8 +671,7 @@ const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'ar
 // Add a card: a blank card to fill in, with the date button in its corner, and room for details. With a date it's set
 // aside until then, and that day it's back on the To do pile. Without one, it goes on today's list (to = 'today', from
 // Today) or on top of the To do pile (to = 'pile', from the first screen). added(card) is told about it.
-function openNewCard(to = 'today', added) {
-  const plain = to === 'today' ? 'Add to To-Day’s' : 'Add to To-Do’s';
+function openNewCard() {
   let due = null, busy = false;
   const field = h('textarea', { class: 'sheet-name', rows: 1, maxlength: 500, placeholder: 'What needs doing?', 'aria-label': 'What needs doing?',
     enterkeyhint: 'done', autocomplete: 'off' });
@@ -690,10 +685,10 @@ function openNewCard(to = 'today', added) {
   const mic = SR && h('button', { class: 'mic', type: 'button', 'aria-label': 'Say it', html: ICON.mic, onclick: () => dictate(field, mic, box, grow) });
   if (mic) nameRow.append(mic);
   details.addEventListener('input', () => { details.style.height = 'auto'; details.style.height = `${Math.max(details.scrollHeight, 96)}px`; });
-  const add = h('button', { class: 'btn primary', type: 'submit' }, plain);
-  // on To-Do's: Not today (to the bottom of the To-Do's) and Today (onto To-Day's), like a card's popup
-  const choices = to === 'pile' ? [h('button', { class: 'btn secondary', type: 'submit', 'data-to': 'todo' }, 'Not today'),
-    h('button', { class: 'btn primary', type: 'submit', 'data-to': 'today' }, 'Today')] : [add];
+  const add = h('button', { class: 'btn primary', type: 'submit' });         // with a date: Save for …
+  // Not today (to the bottom of the To-Do's) and Today (onto To-Day's), like a card's popup
+  const choices = [h('button', { class: 'btn secondary', type: 'submit', 'data-to': 'todo' }, 'Not today'),
+    h('button', { class: 'btn primary', type: 'submit', 'data-to': 'today' }, 'Today')];
   const actions = h('div', { class: 'actions' }, choices);
 
   // the date button: a calendar icon, or the date it's set aside until (with a × to take it off)
@@ -701,7 +696,7 @@ function openNewCard(to = 'today', added) {
   const corner = h('span', { class: 'date-corner' });
   function setDue(v) {
     due = v || null; input.value = due || '';
-    add.textContent = due ? `Save for ${dayWord(due)}` : plain;
+    add.textContent = due ? `Save for ${dayWord(due)}` : '';
     actions.replaceChildren(...(due ? [add] : choices));      // a date: just Save for …
     corner.replaceChildren(...[due && h('button', { class: 'date-clear', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => setDue(null) }),
       h('span', { class: 'picker' }, h('button', { class: `date-btn${due ? ' set' : ''}`, type: 'button', onclick: () => openPicker(input),
@@ -714,19 +709,18 @@ function openNewCard(to = 'today', added) {
     const text = tidyText(field.value);
     if (!text) { field.focus(); return; }
     if (busy) return;
-    // where it goes: the button tapped (Enter: To-Do's on the To-Do's screen, To-Day's on To-Day's)
-    const into = due ? 'later' : e.submitter?.dataset.to || (to === 'today' ? 'today' : 'todo');
+    // where it goes: the button tapped (Enter: the To-Do's)
+    const into = due ? 'later' : e.submitter?.dataset.to || 'todo';
     busy = true; actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
       const { card } = await api('POST', '/api/cards', { text, notes: details.value, due_on: due, pile: into === 'today' ? 'today' : undefined,
-        at: to === 'pile' && into === 'todo' ? 'bottom' : undefined, date: dateKey() });
+        at: into === 'todo' ? 'bottom' : undefined, date: dateKey() });
       cards.set(card.id, card);
       backAtIt();
       d.close();
       paint();
-      added?.(card);
       if (due) toast(seeYou(due));
-      else if (to === 'pile') toast(into === 'today' ? 'Added to your To-Day’s' : 'Added to your To-Do’s');
+      else toast(into === 'today' ? 'Added to your To-Day’s' : 'Added to your To-Do’s');
     } catch (err) {
       busy = false; actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
       if (!err.quiet) toast(err.message);

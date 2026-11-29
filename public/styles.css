@@ -202,8 +202,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* on a phone the four share the width, a little tighter on smaller phones */
 @media (max-width: 420px) { #app { padding: 0 16px; } .tiles { gap: 4px; } .tile { flex: 1 1 auto; gap: 4px; padding: 0 6px 0 8px; }
   .tile-label { font-size: 13px; letter-spacing: -.005em; } .tile b { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } .tile b.plus svg { width: 12px; height: 12px; } }
-@media (max-width: 374px) { .tiles { gap: 3px; } .tile { gap: 3px; padding: 0 4px 0 6px; } .tile-label { font-size: 12.5px; } }
-@media (max-width: 340px) { .tile-label { font-size: 12px; letter-spacing: -.01em; } .tile b { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
+@media (max-width: 399px) { .tiles { gap: 3px; } .tile { gap: 3px; padding: 0 4px 0 6px; } .tile-label { font-size: 12.5px; } }
+@media (max-width: 340px) { .tiles { gap: 2px; } .tile { gap: 3px; padding: 0 3px 0 5px; } .tile-label { font-size: 11.5px; letter-spacing: -.01em; } .tile b { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
 /* To-Day's heading */
 .today-head { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 34px 0 18px; text-align: center; }
 .today-title, .todo-title { margin: 0; white-space: nowrap; }

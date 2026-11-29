@@ -166,14 +166,6 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* nothing in the pile: a card that says so */
 /* To-Do's with nothing in it */
 .welcome { max-width: 34ch; padding-top: 18px; }
-/* Add (home): welcome back, what's waiting, and two big buttons */
-.add-title { margin-bottom: 8px; }
-.add-hello { margin: 0; color: var(--ink); font: 400 18px/26px var(--text); }
-.add-status { margin: 4px 0 0; color: var(--muted); font: 400 16px/24px var(--text); }
-.nb { white-space: nowrap; }
-.add-actions { display: grid; gap: 14px; margin-top: 30px; }
-.add-actions .btn { min-height: 64px; font-size: 17px; }
-.add-card { padding-left: 14px; padding-right: 14px; white-space: nowrap; }
 
 /* ------------------------------------------------------------ Today */
 /* the three piles across the top: icon and count, then the name and what a tap does */

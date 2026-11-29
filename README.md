@@ -8,7 +8,7 @@
 
 A card can also be given a **date**. It's put away until then, and on the day it pops back into your To-Do’s by itself, so you don't have to remember it.
 
-Every main screen has the same top: the logo on the left (with the strapline *to-do, to-day, ta-dah!* in small green letters under doable), today’s date and the **•••** menu on the right, and four pills: **Add**, **Organise** (your To-Do’s), **Today** (your To-Day’s) and **Ta-Dah’s**. Organise, Today and Ta-Dah’s show their counts in a green badge; Add has a plus. They share the full width of the page and all look alike; the one you’re on goes dark, with a white badge. Page headings and the welcome are centred. With a mouse, hovering one shows what you do there: *Add cards*, *Pick today’s*, *Do them*, *Look back*. The pages’ headings are the piles’ names: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. The ••• menu is for your account: **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the welcome from anywhere, and on a phone Back does too.
+Every main screen has the same top: the logo on the left (the green tick box, doable, and the strapline *to-do, to-day, ta-dah!* underneath; in the dark, doable turns light and the strapline a lighter green), today’s date and the **•••** menu on the right, and four pills: **Add**, **Organise** (your To-Do’s), **Today** (your To-Day’s) and **Ta-Dah’s**. Organise, Today and Ta-Dah’s show their counts in a green badge; Add has a plus. They share the full width of the page and all look alike; the one you’re on goes dark, with a white badge. Page headings and the welcome are centred. With a mouse, hovering one shows what you do there: *Add cards*, *Pick today’s*, *Do them*, *Look back*. The pages’ headings are the piles’ names: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. The ••• menu is for your account: **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the welcome from anywhere, and on a phone Back does too.
 
 ## The welcome
 
@@ -100,7 +100,7 @@ It works in any modern browser, on a computer, tablet or phone. Your cards live 
 - **Dates** use the browser's own date picker. "Today" is always your device's date, so a card for Thursday turns up on Thursday wherever you are.
 - **Security:** passwords are stored only as scrypt hashes, and codes and sessions only as hashes. Sign-in attempts are limited per email and per connection. Each person sees only their own cards. Pages are served with a strict content security policy.
 - **Design:** warm paper index cards on a warm white background. While you're choosing (the pile and the sort), cards have an index card's thin coral header line; in Today and Done they're plain. The logo is a forest-green tick box with **doable** in lowercase.
-  - **Type:** Lexend throughout, at the sizes in the type table. The wordmark keeps the logo's own lettering (DM Sans Bold).
+  - **Type:** Lexend throughout, at the sizes in the type table. The logo is drawn (the brand's own artwork), not set in a font.
   - **Colour:** forest green is kept for the main button on each screen, ticked boxes, the selected day and the pile counts.
   - All colours and type sizes are tokens at the top of `public/styles.css`.
 

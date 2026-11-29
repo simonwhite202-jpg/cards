@@ -13,6 +13,8 @@
   --line: rgba(184, 200, 208, .5);   /* writing lines on the large cards (#B8C8D0 at 50%) */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.045'/%3E%3C/svg%3E");   /* paper grain, barely there */
   --white: #FFFFFF;         /* the logo tick */
+  --logo-green: #287D3C;    /* the logo's tick box */
+  --logo-tag: #287D3C;      /* the logo's strapline (lighter in the dark) */
   --on-fill: #FFFFFF;       /* text on filled buttons */
   --control: #7F8F86;       /* outlines of controls: 3.4:1 on paper */
   --error: #A53F2B;         /* error messages only */
@@ -22,14 +24,14 @@
   --shadow-hover: 0 2px 4px rgba(16, 43, 33, .1), 0 10px 20px rgba(16, 43, 33, .14);   /* a button lifted under the mouse */
   --r-card: 14px;           /* cards */
   --r: 14px;                /* buttons, fields */
-  /* type: Lexend throughout; the wordmark keeps the logo's own lettering */
+  /* type: Lexend throughout (the logo is drawn) */
   --display: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --text: 'Lexend', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --logo: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
 /* dark: follows the device */
 @media (prefers-color-scheme: dark) { :root {
+  --logo-tag: #8BCB9C;
   --warm-white: #111A16; --paper: #1A2520; --border: #2F3D36; --ink: #E6EEE8; --muted: #A2B3A9; --forest: #9DD4AE; --leaf: #8BCB9C;
   --sage: #283A30; --rule: #D9806E; --line: rgba(184, 200, 208, .17); --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.045'/%3E%3C/svg%3E"); --on-fill: #0D1712; --control: #73877C; --error: #F09A86;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .22); --shadow-lift: 0 2px 6px rgba(0, 0, 0, .35), 0 18px 40px rgba(0, 0, 0, .45);
@@ -58,14 +60,14 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 
 #app { min-height: 100dvh; max-width: 600px; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; }
 
-/* ------------------------------------------------------------ the logo: the forest tick box and "doable", always lowercase */
-.logo { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+/* ------------------------------------------------------------ the logo: the tick box, doable and the strapline, as drawn */
+.logo { display: flex; margin: 0; }
+.logo svg { display: block; height: 46px; width: auto; max-width: 100%; stroke: none; }   /* no icon outline: the logo is drawn as it is */
+.lg-box { fill: var(--logo-green); }
+.lg-tick { fill: none; stroke: var(--white); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.lg-ink { fill: var(--ink); }
+.lg-tagline { fill: var(--logo-tag); }
 .logo-btn { padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
-.logo-mark svg { width: 30px; height: 30px; }
-.wordmark { font: 700 30px/1 var(--logo); letter-spacing: -.025em; color: var(--ink); padding-bottom: 2px; }
-/* the strapline, small, under doable in the header */
-.logo-words { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.strapline { font: 600 11px/1 var(--text); letter-spacing: .01em; color: var(--leaf); white-space: nowrap; }
 
 /* every screen: the logo, and the ••• menu */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(16px, env(safe-area-inset-top)) 0 0; min-height: 60px; }
@@ -75,8 +77,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .bar-date .d-short { display: none; }
 @media (max-width: 439px) { .bar-date .d-long { display: none; } .bar-date .d-short { display: inline; } }
 /* the smallest phones: a touch smaller, so the ••• button keeps its size */
-@media (max-width: 350px) { .wordmark { font-size: 26px; } .logo-mark svg { width: 26px; height: 26px; } .bar-date { padding: 5px 9px; font-size: 13px; }
-  .strapline { font-size: 9.5px; letter-spacing: 0; } .bar, .bar-end { gap: 6px; } .logo { gap: 6px; } }
+@media (max-width: 350px) { .logo svg { height: 40px; } .bar-date { padding: 5px 9px; font-size: 13px; } .bar, .bar-end { gap: 6px; } }
 .menu-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink);
   box-shadow: 0 0 0 1px var(--border), var(--shadow); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
 dialog.menu { position: fixed; inset: auto; margin: 0; width: 230px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-lift);
@@ -365,9 +366,7 @@ button.cell:hover .n { background: var(--sage); }
 /* ------------------------------------------------------------ sign in */
 .signin { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; padding: 40px 0 14vh; text-align: center; }
 .brand .logo { justify-content: center; }
-.brand .logo-mark svg { width: 46px; height: 46px; }
-.brand .wordmark { font-size: 48px; }
-.brand p { margin: 14px 0 0; color: var(--muted); }
+.brand .logo svg { height: 92px; }
 .signin-form { display: flex; flex-direction: column; gap: 12px; width: min(100%, 360px); }
 .field { width: 100%; min-height: 52px; padding: 14px 18px; border: 0; border-radius: var(--r); outline: none; background: var(--paper); box-shadow: inset 0 0 0 1px var(--control);
   font: 400 16px/24px var(--text); text-align: center; }

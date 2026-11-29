@@ -275,7 +275,7 @@ function showPick() {
   todoList = h('section', { class: 'todo-list', 'aria-labelledby': 'todo-title' });
   app.className = 'pick-view';
   app.replaceChildren(header(), pileTiles('todo'),
-    h('div', { class: 'today-head' }, h('h1', { class: 'todo-title', id: 'todo-title' }, 'To-Do’s')), todoList);
+    h('div', { class: 'today-head' }, h('h1', { class: 'todo-title', id: 'todo-title' }, 'Choose what to do today')), todoList);
   paintTodos();
 }
 function paintTodos() {
@@ -310,7 +310,7 @@ function showHome() {
   const tiles = pileTiles('today');
   const guide = swipeGuide('← Later', 'Done →');
   app.replaceChildren(header(), tiles,
-    h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'To-Day’s')), dateLine, guide, list);
+    h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'Your day, one task at a time')), dateLine, guide, list);
   app.className = 'home';
   view = 'home'; doneView = null;
   home = { todoDeck: nav.todo, todayDeck: nav.today, doneDeck: nav.done, dateLine, list, guide };
@@ -318,14 +318,14 @@ function showHome() {
 }
 
 // The three tabs under the header: To-Do's (every To-Do, to pick today's), Today (To-Day's, one card at a time) and
-// Ta-Dah's (the ones you've done). Hovering one (with a mouse) shows what you do there.
+// Ta-Dah's (the ones you've done). Each page's heading says what you do there. Hovering a tab (with a mouse) says it too.
 const TILES = {
   todo: { label: 'To-Do’s', tip: 'Pick today’s', go: () => showPick() },
   today: { label: 'Today', tip: 'Do them', go: () => {
     if (view !== 'home') return toToday();
     scrollTo({ top: 0, behavior: 'smooth' });                                                  // already here
   } },
-  done: { label: 'Done', tip: 'Look back', go: () => showDone() },
+  done: { label: 'Ta-Dah’s', tip: 'Look back', go: () => showDone() },
 };
 // the three tabs for a screen; `current` is the one it's on (none on the welcome)
 let nav = null;
@@ -347,8 +347,8 @@ function tile(name, current) {
     label);                                                 // a tab: its name and a round count
   return { el, stack: label, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;
-    const what = name === 'todo' ? 'waiting' : `${n === 1 ? NAMES[name].replace('’s', '') : NAMES[name]}${name === 'done' ? ' today' : ''}`;
-    el.setAttribute('aria-label', `${t.label}: ${n} ${what}`);       // To-Do’s: 3 waiting · Today: 2 To-Day’s · Done: 1 Ta-Dah today
+    const what = name === 'todo' ? 'waiting' : name === 'done' ? 'done today' : n === 1 ? 'To-Day' : 'To-Day’s';
+    el.setAttribute('aria-label', `${t.label}: ${n} ${what}`);       // To-Do’s: 3 waiting · Today: 2 To-Day’s · Ta-Dah’s: 1 done today
   } };
 }
 
@@ -720,7 +720,7 @@ function showDone() {
   const body = h('div', { class: 'done-body' });
   view = 'done'; home = null;
   app.className = 'done-view';
-  app.replaceChildren(header(), pileTiles('done'), h('h1', { class: 'page-title' }, 'Ta-Dah’s'), wrap, body);
+  app.replaceChildren(header(), pileTiles('done'), h('h1', { class: 'page-title' }, 'See what you did'), wrap, body);
   doneView = { refresh: render };
   search.addEventListener('input', () => {
     clearTimeout(timer);

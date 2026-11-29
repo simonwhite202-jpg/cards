@@ -8,7 +8,7 @@
 
 A card can also be given a **date**. It's put away until then, and on the day it pops back into your To-Do’s by itself, so you don't have to remember it.
 
-Every main screen has the same top: the logo on the left (the green tick box, doable, and the strapline *to-do, to-day, ta-dah!* underneath; in the dark, doable turns light and the strapline a lighter green), and on the right a green **+ Add To-Do** button and the **•••** menu (**Set a password** or **Change password**, and **Sign out**). Under it are three tabs in plain words, **To-Do’s**, **Today** (your To-Day’s) and **Done** (your Ta-Dah’s), each with its count in a little green circle, and a green underline under the one you’re on. With a mouse, hovering one shows what you do there: *Pick today’s*, *Do them*, *Look back*. Page headings are the piles’ names, on the left: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. Doable always opens on **Today**, and a new day starts there; tapping the **logo** comes back to it from anywhere, and on a phone Back does too.
+Every main screen has the same top: the logo on the left (the green tick box, doable, and the strapline *to-do, to-day, ta-dah!* underneath; in the dark, doable turns light and the strapline a lighter green), and on the right a green **+ Add To-Do** button and the **•••** menu (**Set a password** or **Change password**, and **Sign out**). Under it are three tabs in plain words, **To-Do’s**, **Today** (your To-Day’s) and **Ta-Dah’s**, each with its count in a little green circle, and a green underline under the one you’re on. With a mouse, hovering one shows what you do there: *Pick today’s*, *Do them*, *Look back*. Each page’s heading, on the left, says what you do there: **Choose what to do today**, **Your day, one task at a time** and **See what you did**. Doable always opens on **Today**, and a new day starts there; tapping the **logo** comes back to it from anywhere, and on a phone Back does too.
 
 ## Adding To-Do’s, one after another
 
@@ -23,7 +23,7 @@ Every card in your To-Do’s, listed under the **To-Do’s** heading: the cards 
 
 ## To-Day’s
 
-- The header and the three tabs, as on every main screen, then the **To-Day’s** heading with today’s date in small type underneath (*Sunday 29 November*).
+- The header and the three tabs, as on every main screen, then the heading **Your day, one task at a time** with today’s date in small type underneath (*Sunday 29 November*).
 - **To-Day’s, one card at a time** (so a list never gets the chance to overwhelm you): just the top card of today’s pile (its name on top, its details below), with the rest fanned out behind it, with a pencil in its corner, and above it *← Later* and *Done →*. **Pull it right** when it’s done (*Ta-Dah!*, with **Undo** for a few seconds), or **pull it left** for later (*OK, later today*: it goes to the back of today’s cards); the next card comes up. On a computer, the → and ← keys do the same. Or tap it to open it, and use **Done** or **Not today** there.
 - **With nothing picked yet,** it says *Nothing on To-Day’s yet. You’ve got 4 To-Do’s waiting.* with one green **Pick today’s cards** button (it opens your To-Do’s). A new account is welcomed here (*Welcome to Doable!*), and with no To-Do’s at all it says *A clean slate!*
 - **When everything you picked is done,** it says *Ta-Dah! All done. 4 To-Do’s still waiting. Fancy a few more?* with two choices. **Yes** takes you to your To-Do’s, with every To-Do left. **Nah, I’m done** wraps up the day: *That’s a wrap. 3 Ta-Dah’s today. See you tomorrow.* Doable stops asking until tomorrow, unless you get back at it: pick a card for To-Day’s, add a new card, or put one back in your To-Do’s, and finishing again asks again. If you haven’t picked anything yet, it asks *Nothing on To-Day’s yet. You’ve got 4 To-Do’s waiting. Pick some for today?* (**Nah, rest day** or **Yes**). With nothing left in the pile either, it just says *Ta-Dah! All done. If you want, add more cards, or just kick back and relax for a bit!*, or, if nothing was done today, asks for cards: *A clean slate! Nothing on To-Day’s and no To-Do’s waiting. Tap Add at the top to write one down.*
@@ -38,7 +38,7 @@ In your Ta-Dah’s, a small lines icon on a card shows it has details.
 
 ## Ta-Dah’s
 
-Tap the **Done** tab.
+Tap the **Ta-Dah’s** tab; the page is headed **See what you did**.
 - **Search your Ta-Dah’s** at the top finds them by name or details.
 - The **calendar** opens on this month with today selected. Days with Ta-Dah’s have a green dot, and days you’ve saved a card for have a coral one. Tap a day to see its To-Do’s (the cards saved for it) and its Ta-Dah’s (what you did, in order, with the time). A past day with nothing done is *a rest day*; a day ahead with nothing saved says *Nothing saved for this day yet.*
 - Under today, **Coming up** lists every card saved for a day ahead, soonest first (*Saved for tomorrow*, *Saved for Tuesday 8 December*…). Tap one to open it: change or take off its date, **Today**, or **Bin it**.

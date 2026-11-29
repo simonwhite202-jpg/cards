@@ -50,7 +50,8 @@ h1, h2, h3, p { margin: 0; }
 svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ------------------------------------------------------------ type roles */
-.hello, .today-title, .todo-title, .page-title { font: 700 32px/38px var(--display); letter-spacing: -.015em; }                         /* page title */
+.hello { font: 700 32px/38px var(--display); letter-spacing: -.015em; }
+.today-title, .todo-title, .page-title { font: 700 26px/32px var(--display); letter-spacing: -.01em; text-wrap: balance; }   /* what you do here */                         /* page title */
 .pick-title, .empty h2, .cal-nav h2, .day-head, .pop h2 { font: 600 20px/26px var(--display); }                        /* subheading */
 .done-head .t { font: 600 18px/24px var(--display); }                          /* a task on a card */
 .btn, .link, .stamp, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
@@ -215,7 +216,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 @media (max-width: 350px) { .tile-label { font-size: 14px; gap: 4px; padding-inline: 2px; } .tile-count { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
 /* To-Day's heading */
 .today-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 30px 0 18px; text-align: left; }
-.today-title, .todo-title { margin: 0; white-space: nowrap; }
+.today-title, .todo-title { margin: 0; }
 .today-date { margin: -14px 0 18px; text-align: left; color: var(--muted); font: 400 16px/22px var(--text); }
 /* the pile screen: the greeting (or Pick today's To-Do's) under the title */
 .pick-sub { margin: -8px 0 4px; color: var(--muted); font: 400 16px/22px var(--text); }

@@ -162,6 +162,18 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* the pencil in its corner: tap to open it */
 .edit-mark { top: 18px; right: 20px; color: var(--leaf); }
 .edit-mark svg { width: 24px; height: 24px; stroke-width: 1.7; }
+/* To-Day's top card: a tick box in the corner (tap it instead of swiping right), the pencil beside it */
+.today-top .edit-mark { right: 64px; }
+.tick-box { position: absolute; z-index: 2; top: 8px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tick-box span { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--leaf); border-radius: 8px; background: var(--paper); color: var(--leaf);
+  transition: background .15s, border-color .15s, color .15s, transform .2s; }
+.tick-box svg { width: 22px; height: 22px; stroke-width: 3; opacity: 0; transition: opacity .15s; }
+@media (hover: hover) { .tick-box:hover svg { opacity: .35; } }
+.tick-box.ticked span { background: var(--logo-green); border-color: var(--logo-green); color: #fff; transform: scale(1.1); }
+.tick-box.ticked svg { opacity: 1; }
+.tick-box:focus-visible { outline: none; }
+.tick-box:focus-visible span { outline: 2px solid var(--forest); outline-offset: 2px; }
+.sort-card.dragging .tick-box { opacity: 0; }
 /* above the pile, which way to swipe: left on the left, right on the right */
 .swipe-guide { display: flex; justify-content: space-between; gap: 12px; margin: -6px 0 6px; color: var(--ink); font: 400 13px/18px var(--text); }
 .pick-sub + .swipe-guide { margin-top: 12px; }

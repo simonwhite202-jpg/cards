@@ -53,9 +53,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .hello, .today-title, .todo-title, .page-title { font: 700 32px/38px var(--display); letter-spacing: -.015em; }                         /* page title */
 .pick-title, .empty h2, .cal-nav h2, .day-head, .pop h2 { font: 600 20px/26px var(--display); }                        /* subheading */
 .done-head .t { font: 600 18px/24px var(--display); }                          /* a task on a card */
-.btn, .link, .stamp, .tile-label, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
-.date-line { display: inline-block; justify-self: start; align-self: flex-start; padding: 6px 14px; border-radius: 999px; background: var(--sage);
-  font: 500 14px/20px var(--text); color: var(--ink); }
+.btn, .link, .stamp, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */
 .meta, .day-head span, .chip, .done-head .sub { font: 400 13px/18px var(--text); }                                         /* dates and metadata */
 
 #app { min-height: 100dvh; max-width: 600px; margin: 0 auto; padding: 0 20px; display: flex; flex-direction: column; }
@@ -73,11 +71,15 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(16px, env(safe-area-inset-top)) 0 0; min-height: 60px; }
 .bar-end { display: flex; align-items: center; gap: 10px; min-width: 0; }
 /* Today's date in the header: the full date where there's room, short on a phone */
-.bar-date { align-self: center; padding: 5px 13px; font-size: 14px; line-height: 20px; white-space: nowrap; }
-.bar-date .d-short { display: none; }
-@media (max-width: 439px) { .bar-date .d-long { display: none; } .bar-date .d-short { display: inline; } }
+/* + Add To-Do: the one green button, top right (just the + on the smallest phones) */
+.add-todo { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 16px 0 12px; border: 0; border-radius: 12px; background: var(--logo-green);
+  color: var(--white); font: 600 15px/1 var(--text); white-space: nowrap; box-shadow: var(--shadow); cursor: pointer; transition: transform .15s, box-shadow .15s, background .15s; }
+.add-todo svg { width: 20px; height: 20px; stroke-width: 2.6; }
+@media (hover: hover) { .add-todo:hover { background: var(--forest-deep, #1F6230); box-shadow: var(--shadow-hover); transform: translateY(-2px); } }
+.add-todo:active { transform: scale(.98); }
+@media (max-width: 420px) { .logo svg { height: 40px; } .bar, .bar-end { gap: 8px; } }
 /* the smallest phones: a touch smaller, so the ••• button keeps its size */
-@media (max-width: 350px) { .logo svg { height: 40px; } .bar-date { padding: 5px 9px; font-size: 13px; } .bar, .bar-end { gap: 6px; } }
+@media (max-width: 350px) { .bar, .bar-end { gap: 6px; } .add-todo { width: 42px; padding: 0; justify-content: center; } .add-label { display: none; } }
 .menu-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink);
   box-shadow: 0 0 0 1px var(--border), var(--shadow); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
 dialog.menu { position: fixed; inset: auto; margin: 0; width: 230px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-lift);
@@ -95,13 +97,11 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
   transition: transform .15s, box-shadow .15s, background .15s, color .15s, opacity .2s; }
 .btn svg { width: 22px; height: 22px; stroke-width: 2.2; }
 @media (hover: hover) {
-  .btn:hover, .tile:not([aria-current="page"]):hover, .menu-btn:hover, .nav-btn:hover {
+  .btn:hover, .menu-btn:hover, .nav-btn:hover {
     background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow-hover); transform: translateY(-2px); }
-  .tile:hover b { background: var(--on-fill); color: var(--forest); }
 }
-.btn:active, .tile:active, .menu-btn:active, .nav-btn:active {
+.btn:active, .menu-btn:active, .nav-btn:active {
   background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow); transform: translateY(0) scale(.98); transition-duration: .05s; }
-.tile:active b { background: var(--on-fill); color: var(--forest); }
 .btn[disabled] { opacity: .5; pointer-events: none; }
 .quiet { min-height: 44px; padding: 8px 16px; background: none; color: var(--muted); box-shadow: none; }   /* small, like a link, until you hover or press it */
 .link { padding: 4px; border: 0; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
@@ -158,7 +158,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .card-hint { position: absolute; z-index: 1; top: 20px; right: 24px; color: var(--muted); font: 500 13px/18px var(--text); pointer-events: none; }
 .sort-card.dragging .card-hint { opacity: 0; }
 /* the pencil in its corner: tap to open it */
-.edit-mark { top: 18px; right: 20px; }
+.edit-mark { top: 18px; right: 20px; color: var(--leaf); }
 .edit-mark svg { width: 24px; height: 24px; stroke-width: 1.7; }
 /* above the pile, which way to swipe: left on the left, right on the right */
 .swipe-guide { display: flex; justify-content: space-between; gap: 12px; margin: -6px 0 6px; color: var(--ink); font: 400 13px/18px var(--text); }
@@ -166,48 +166,52 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .swipe-guide > span { flex: 0 1 auto; text-wrap: balance; }
 .swipe-guide > span + span { text-align: right; }
 .swipe-guide[hidden] { display: none; }
+.home .swipe-guide { margin: 6px 4px 12px; font: 600 17px/22px var(--text); }
+.home .pile-stack { width: 92%; }
 .sort-controls .actions .btn { min-height: 58px; }
 /* an empty pile: a space for cards, and Add a card */
 /* nothing in the pile: a card that says so */
 /* To-Do's with nothing in it */
 .welcome { max-width: 34ch; padding-top: 18px; }
-/* the welcome (where Doable opens): welcome back, the hello, what's waiting, and two big buttons */
-.start-title { margin-bottom: 8px; }
-.start-hello { margin: 0; color: var(--ink); font: 400 18px/26px var(--text); text-align: center; }
-.start-status { margin: 4px 0 0; color: var(--muted); font: 400 16px/24px var(--text); text-align: center; text-wrap: balance; }
-.start-actions { display: grid; gap: 14px; margin-top: 30px; }
-.start-actions .btn { min-height: 64px; font-size: 17px; }
+/* Organise: every To-Do as a card, each with + Today; tap a card to open it */
+.todo-list { display: flex; flex-direction: column; gap: 22px; padding: 4px 0 30px; }
+.todo-list > .welcome { align-self: center; }
+.todo-card { position: relative; padding: 22px 20px 14px; border-radius: 16px; background: var(--grain), var(--paper); text-align: left; cursor: pointer;
+  box-shadow: 0 0 0 1px var(--border), 0 5px 0 -1px var(--paper), 0 5px 0 0 var(--border), var(--shadow-contact); transition: box-shadow .15s, transform .15s; }
+@media (hover: hover) { .todo-card:hover { transform: translateY(-2px); } }
+.todo-card:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+.todo-card .words { min-height: 96px; background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px); }
+.todo-card .t { margin: 0; font: 600 21px/32px var(--display); overflow-wrap: anywhere; }
+.todo-card .d { margin: 0; color: var(--muted); font: 400 16px/32px var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.todo-card .when { margin: 0; line-height: 32px; }
+.add-today { float: right; margin: -3px 0 4px 12px; display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 13px 0 10px; border: 1.5px solid var(--leaf);
+  border-radius: 11px; background: var(--paper); color: var(--leaf); font: 600 15px/1 var(--text); cursor: pointer; transition: background .15s, color .15s; }
+.add-today svg { width: 18px; height: 18px; stroke-width: 2.4; }
+@media (hover: hover) { .add-today:hover { background: var(--leaf); color: var(--paper); } }
+.add-today:active { transform: scale(.97); }
 
 /* ------------------------------------------------------------ Today */
-/* the three piles across the top: icon and count, then the name and what a tap does */
-/* the three piles: pills with the name and a count badge */
-.tiles { display: flex; gap: 8px; margin-top: 26px; }   /* the four share the width of the page */
-.tile { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 12px 0 16px;
-  border: 0; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow); color: var(--ink); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
-.tile[aria-current="page"]:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--forest), var(--shadow-hover); }
-/* the tile for the screen you're on goes dark */
-.tile[aria-current="page"] { background: var(--forest); color: var(--on-fill); box-shadow: 0 0 0 1px var(--forest), var(--shadow); }
-.tile-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile b { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
-  background: var(--leaf); color: var(--on-fill); font: 700 12px/1 var(--text); font-variant-numeric: tabular-nums; }
-.tile[aria-current="page"] b { background: var(--on-fill); color: var(--forest); }
-.tile b.plus svg { width: 14px; height: 14px; stroke-width: 2.8; }
-/* with a mouse, hovering (or tabbing to) a pill shows what it does underneath: Pick more, Do them, Look back */
-.tile { position: relative; }
+/* the three pages: tabs in plain words under the header, the one you're on underlined in green */
+.tiles { display: flex; margin-top: 18px; border-bottom: 1px solid var(--border); }
+.tile { position: relative; flex: 1 1 0; min-width: 0; display: flex; justify-content: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.tile-label { display: block; padding: 12px 10px 11px; margin-bottom: -1px; border-bottom: 4px solid transparent; border-radius: 2px;
+  font: 400 16px/20px var(--text); white-space: nowrap; transition: border-color .15s; }
+.tile[aria-current="page"] .tile-label { font-weight: 600; border-bottom-color: var(--logo-green); }
+@media (hover: hover) { .tile:not([aria-current="page"]):hover .tile-label { border-bottom-color: var(--border); } }
+.tile:focus-visible { outline: none; }
+.tile:focus-visible .tile-label { outline: 2px solid var(--forest); outline-offset: -2px; border-radius: 8px; }
+/* with a mouse, hovering (or tabbing to) a tab shows what you do there: Pick today's, Do them, Look back */
 .tile::after { content: attr(data-action); position: absolute; z-index: 5; top: calc(100% + 8px); left: 50%; translate: -50% -4px; padding: 5px 10px;
   border-radius: 8px; background: var(--ink); color: var(--paper); font: 500 13px/18px var(--text); white-space: nowrap; box-shadow: var(--shadow);
   opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s; }
 @media (hover: hover) { .tile:hover::after { opacity: 1; translate: -50% 0; } }
 .tile:focus-visible::after { opacity: 1; translate: -50% 0; }
-/* on a phone the three share the width */
-/* on a phone the four share the width, a little tighter on smaller phones */
-@media (max-width: 420px) { #app { padding: 0 16px; } .tiles { gap: 4px; } .tile { flex: 1 1 auto; gap: 4px; padding: 0 6px 0 8px; }
-  .tile-label { font-size: 13px; letter-spacing: -.005em; } .tile b { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } .tile b.plus svg { width: 12px; height: 12px; } }
-@media (max-width: 399px) { .tiles { gap: 3px; } .tile { gap: 3px; padding: 0 4px 0 6px; } .tile-label { font-size: 12.5px; } }
-@media (max-width: 340px) { .tiles { gap: 2px; } .tile { gap: 3px; padding: 0 3px 0 5px; } .tile-label { font-size: 11.5px; letter-spacing: -.01em; } .tile b { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
+/* the page's side margins on a phone */
+@media (max-width: 420px) { #app { padding: 0 16px; } .tile-label { font-size: 15px; padding-inline: 6px; } }
 /* To-Day's heading */
-.today-head { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 34px 0 18px; text-align: center; }
+.today-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 30px 0 18px; text-align: left; }
 .today-title, .todo-title { margin: 0; white-space: nowrap; }
+.today-date { margin: -14px 0 18px; text-align: left; color: var(--muted); font: 400 16px/22px var(--text); }
 /* the pile screen: the greeting (or Pick today's To-Do's) under the title */
 .pick-sub { margin: -8px 0 4px; color: var(--muted); font: 400 16px/22px var(--text); }
 /* To-Day's as cards: the top one, with Done underneath */
@@ -220,6 +224,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .more .hint { font-size: 16px; text-wrap: balance; }   /* no lone word on the last line */
 .more-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 440px; margin-top: 20px; }
 .more-actions .btn { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+/* nothing picked yet: the one green button */
+.btn.pick-today { width: 100%; max-width: 440px; margin-top: 20px; min-height: 58px; background: var(--logo-green); color: var(--white); box-shadow: var(--shadow); font-size: 17px; }
 /* a card's date, and a mark when it has details */
 .extras { display: flex; align-items: center; gap: 8px; }
 .note-mark { display: inline-grid; place-items: center; color: var(--muted); vertical-align: middle; }
@@ -293,7 +299,7 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 .password-form .actions { margin-top: 6px; }
 
 /* ------------------------------------------------------------ Done history */
-.page-title { margin: 32px 0 16px; text-align: center; }
+.page-title { margin: 30px 0 16px; text-align: left; }
 .search-wrap { position: relative; display: flex; align-items: center; }
 .search-wrap .glass { position: absolute; left: 15px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search-wrap .glass svg { width: 22px; height: 22px; }

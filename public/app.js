@@ -7,7 +7,12 @@
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 const NAMES = { todo: 'To-Do’s', today: 'To-Day’s', done: 'Ta-Dah’s' };
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;   // talking a card in, where the browser can
+// Talking a card in uses the browser's speech recognition. An iPhone or iPad doesn't run it reliably in a home-screen app
+// (it can freeze or crash the app there), so the microphone button only shows where it works; the keyboard's own
+// dictation key works everywhere. (An iPad says it's a Mac, but one with a touch screen.)
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const HOME_SCREEN_APP = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const SR = IOS && HOME_SCREEN_APP ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const mouse = matchMedia('(pointer: fine)');   // a mouse or trackpad, not a finger
 
@@ -600,29 +605,47 @@ function collapse(el) {
 // the To do pile).
 // Talk a card in: what's heard goes into the field as it comes. Tap the microphone again to stop.
 let rec = null;
+// stop listening (now: drop anything not yet heard). If the browser never says it has stopped, tidy up anyway.
+function stopListening(now) {
+  const r = rec;
+  if (!r) return;
+  try { now ? r.abort() : r.stop(); } catch {}
+  clearTimeout(r.safety);
+  r.safety = setTimeout(() => r.finish?.(), 1500);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopListening(true); });
 function dictate(field, mic, holder, after = () => {}) {
-  if (rec) { rec.stop(); return; }
-  try { rec = new SR(); } catch { toast('Voice isn’t available here. You can type instead.'); return; }
-  rec.lang = navigator.language || 'en-GB';
-  rec.interimResults = true;
-  rec.continuous = false;
+  if (rec) { stopListening(); return; }
+  let r;
+  try { r = new SR(); } catch { toast('Voice isn’t available here. You can type instead.'); return; }
+  rec = r;
+  r.lang = navigator.language || 'en-GB';
+  r.interimResults = true;
+  r.continuous = false;
   const before = field.value.trim(), placeholder = field.placeholder, label = mic.getAttribute('aria-label');
-  rec.onresult = e => {
-    const said = [...e.results].map(r => r[0].transcript).join(' ').trim();
+  r.onresult = e => {
+    if (rec !== r) return;                                  // stopped already: ignore anything late
+    const said = [...e.results].map(x => x[0].transcript).join(' ').trim();
     const text = [before, said].filter(Boolean).join(' ');
     field.value = text.charAt(0).toUpperCase() + text.slice(1);
     after();
   };
-  rec.onerror = e => {
+  r.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('The microphone is blocked. You can type instead.');
     else if (e.error === 'no-speech') toast('Didn’t catch that. Try again?');
     else if (e.error !== 'aborted') toast('Voice isn’t working just now. You can type instead.');
   };
-  rec.onend = () => { rec = null; holder.classList.remove('listening'); field.placeholder = placeholder; mic.setAttribute('aria-label', label); after(); };
+  r.finish = () => {                                        // once, however it ends
+    r.finish = null; clearTimeout(r.safety);
+    if (rec === r) rec = null;
+    holder.classList.remove('listening'); field.placeholder = placeholder; mic.setAttribute('aria-label', label);
+    if (field.isConnected) after();
+  };
+  r.onend = () => r.finish?.();
   holder.classList.add('listening');
   field.placeholder = 'Listening…';
   mic.setAttribute('aria-label', 'Stop listening');
-  try { rec.start(); } catch { rec.onend(); }
+  try { r.start(); } catch { r.finish(); toast('Voice isn’t working just now. You can type instead.'); }
 }
 
 // Open the browser's own date picker. A date means "not until then", so the earliest is tomorrow.
@@ -736,6 +759,7 @@ function openNewCard() {
     } }, 'That’s all for now'));
   // after Not today, Today or Save for: the card's put away and a blank one takes its place, ready for the next to-do
   function next() {
+    stopListening(true);                                     // the card's put away: don't keep writing into the next
     field.value = ''; details.value = ''; details.style.height = '';
     setDue(null); grow();
     busy = false; actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
@@ -743,6 +767,7 @@ function openNewCard() {
     field.focus();
   }
   const d = upSheet('card-sheet new-card-sheet', form);
+  d.addEventListener('close', () => stopListening(true));   // closing the popup stops listening
   grow();
   field.focus();
 }

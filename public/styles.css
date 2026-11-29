@@ -51,7 +51,8 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 
 /* ------------------------------------------------------------ type roles */
 .hello { font: 700 32px/38px var(--display); letter-spacing: -.015em; }
-.today-title, .todo-title, .page-title { font: 700 26px/32px var(--display); letter-spacing: -.01em; text-wrap: balance; }   /* what you do here */                         /* page title */
+/* what you do here: one line, the same size on every page, small enough for the longest (Your day, one task at a time) */
+.today-title, .todo-title, .page-title { font: 700 min(26px, calc((100vw - 32px) / 14.6)) / 1.25 var(--display); letter-spacing: -.01em; white-space: nowrap; }                         /* page title */
 .pick-title, .empty h2, .cal-nav h2, .day-head, .pop h2 { font: 600 20px/26px var(--display); }                        /* subheading */
 .done-head .t { font: 600 18px/24px var(--display); }                          /* a task on a card */
 .btn, .link, .stamp, .cal-head span, #toast button, .menu-item { font: 600 15px/20px var(--text); }  /* buttons and labels */

@@ -214,10 +214,10 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* the page's side margins on a phone */
 @media (max-width: 420px) { #app { padding: 0 16px; } .tile-label { font-size: 15px; gap: 5px; padding-inline: 4px; } .tile-count { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } }
 @media (max-width: 350px) { .tile-label { font-size: 14px; gap: 4px; padding-inline: 2px; } .tile-count { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
-/* To-Day's heading */
-.today-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 30px 0 18px; text-align: left; }
+/* the page headings, centred */
+.today-head { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 30px 0 18px; text-align: center; }
 .today-title, .todo-title { margin: 0; }
-.today-date { margin: -14px 0 18px; text-align: left; color: var(--muted); font: 400 16px/22px var(--text); }
+.today-date { margin: -14px 0 18px; text-align: center; color: var(--muted); font: 400 16px/22px var(--text); }
 /* the pile screen: the greeting (or Pick today's To-Do's) under the title */
 .pick-sub { margin: -8px 0 4px; color: var(--muted); font: 400 16px/22px var(--text); }
 /* To-Day's as cards: the top one, with Done underneath */
@@ -305,7 +305,7 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 .password-form .actions { margin-top: 6px; }
 
 /* ------------------------------------------------------------ Done history */
-.page-title { margin: 30px 0 16px; text-align: left; }
+.page-title { margin: 30px 0 16px; text-align: center; }
 .search-wrap { position: relative; display: flex; align-items: center; }
 .search-wrap .glass { position: absolute; left: 15px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search-wrap .glass svg { width: 22px; height: 22px; }

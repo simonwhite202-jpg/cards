@@ -63,6 +63,9 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .logo-btn { padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
 .logo-mark svg { width: 30px; height: 30px; }
 .wordmark { font: 700 30px/1 var(--logo); letter-spacing: -.025em; color: var(--ink); padding-bottom: 2px; }
+/* the strapline, small, under doable in the header */
+.logo-words { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.strapline { font: 600 11px/1 var(--text); letter-spacing: .01em; color: var(--leaf); white-space: nowrap; }
 
 /* every screen: the logo, and the ••• menu */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(16px, env(safe-area-inset-top)) 0 0; min-height: 60px; }
@@ -72,7 +75,8 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .bar-date .d-short { display: none; }
 @media (max-width: 439px) { .bar-date .d-long { display: none; } .bar-date .d-short { display: inline; } }
 /* the smallest phones: a touch smaller, so the ••• button keeps its size */
-@media (max-width: 350px) { .wordmark { font-size: 26px; } .logo-mark svg { width: 26px; height: 26px; } .bar-date { padding: 5px 9px; font-size: 13px; } }
+@media (max-width: 350px) { .wordmark { font-size: 26px; } .logo-mark svg { width: 26px; height: 26px; } .bar-date { padding: 5px 9px; font-size: 13px; }
+  .strapline { font-size: 9.5px; letter-spacing: 0; } .bar, .bar-end { gap: 6px; } .logo { gap: 6px; } }
 .menu-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink);
   box-shadow: 0 0 0 1px var(--border), var(--shadow); transition: transform .15s, box-shadow .15s, background .15s, color .15s; }
 dialog.menu { position: fixed; inset: auto; margin: 0; width: 230px; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-lift);
@@ -281,7 +285,7 @@ dialog.pop { position: fixed; inset: 0; width: min(100% - 32px, 540px); max-heig
 .card-sheet .actions .btn { padding-left: 12px; padding-right: 12px; white-space: normal; text-wrap: balance; line-height: 20px; }   /* on a small phone, Mark as complete takes two lines */
 .card-sheet .actions .btn { min-height: 58px; }
 /* Not today: Back to To do, Pick a date */
-.card-sheet .throw { display: block; margin: 8px auto 0; }
+.card-sheet .throw, .new-card-sheet .all-done { display: block; margin: 8px auto 0; }
 /* setting a password */
 .password-form { display: flex; flex-direction: column; gap: 12px; }
 .password-form .hint, .password-form .form-msg, .password-form h2 { margin: 0; }

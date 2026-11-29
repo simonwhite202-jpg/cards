@@ -8,7 +8,7 @@
 
 A card can also be given a **date**. It's put away until then, and on the day it pops back into your To-Do’s by itself, so you don't have to remember it.
 
-Every main screen has the same top: the logo on the left, today’s date and the **•••** menu on the right, and four pills: **Add**, **Organise** (your To-Do’s), **Today** (your To-Day’s) and **Done** (your Ta-Dah’s). Organise, Today and Done show their counts in a green badge; Add has a plus. They all look alike; the one you’re on goes dark, with a white badge. With a mouse, hovering one shows what it is. The pages keep their headings: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the welcome from anywhere, and on a phone Back does too.
+Every main screen has the same top: the logo on the left (with the strapline *to-do, to-day, ta-dah!* in small green letters under doable), today’s date and the **•••** menu on the right, and four pills: **Add**, **Organise** (your To-Do’s), **Today** (your To-Day’s) and **Done** (your Ta-Dah’s). Organise, Today and Done show their counts in a green badge; Add has a plus. They all look alike; the one you’re on goes dark, with a white badge. With a mouse, hovering one shows what it is. The pages keep their headings: **To-Do’s**, **To-Day’s** and **Ta-Dah’s**. The ••• menu has **To-Day’s**, **Ta-Dah’s**, **Set a password** (or **Change password**) and **Sign out**. Tapping the **logo** takes you back to the welcome from anywhere, and on a phone Back does too.
 
 ## The welcome
 
@@ -16,7 +16,7 @@ Doable always opens on the welcome when you open it or sign in, and a new day st
 
 ## Add: cards, one after another
 
-The **Add** pill opens a blank card from any page: type what needs doing (or tap the microphone and say it) and add any details. Then **Not today** puts it at the bottom of your To-Do’s, and **Today** puts it straight onto To-Day’s; Enter adds it to your To-Do’s. To do it another day, tap the **calendar** button in the corner first: the two buttons become one **Save for** that day, and the card is put away until then. Each time, the card is put away and a blank one takes its place, ready for the next thing on your mind. Tap **×** when you’re done. This is the only place to add cards.
+The **Add** pill opens a blank card from any page: type what needs doing (or tap the microphone and say it) and add any details. Then **Not today** puts it at the bottom of your To-Do’s, and **Today** puts it straight onto To-Day’s; Enter adds it to your To-Do’s. To do it another day, tap the **calendar** button in the corner first: the two buttons become one **Save for** that day, and the card is put away until then. Each time, the card is put away and a blank one takes its place, ready for the next thing on your mind. When you’ve finished, tap **All done** under the buttons (anything written but not yet put away goes into your To-Do’s first, or for its date), or **×** to close without saving. This is the only place to add cards.
 
 ## Organise: pick today’s To-Do’s
 

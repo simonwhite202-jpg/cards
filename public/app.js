@@ -54,7 +54,10 @@ const ICON = {
 // the logo: a forest tick box, and "doable" (always lowercase)
 const MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#358541" stroke="none"/>'
   + '<path d="M15 34l12 12.5L49.5 22" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const logo = tag => h(tag, { class: 'logo' }, h('span', { class: 'logo-mark', html: MARK }), h('span', { class: 'wordmark' }, 'doable'));
+// the logo: the tick box and doable (in the header, with the strapline underneath)
+const logo = (tag, strap) => h(tag, { class: 'logo' }, h('span', { class: 'logo-mark', html: MARK }),
+  strap ? h('span', { class: 'logo-words' }, h('span', { class: 'wordmark' }, 'doable'), h('span', { class: 'strapline' }, 'to-do, to-day, ta-dah!'))
+    : h('span', { class: 'wordmark' }, 'doable'));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const tadahs = n => `${n} Ta-Dah${n === 1 ? '' : '’s'}`;   // 1 Ta-Dah, 2 Ta-Dah’s
@@ -210,7 +213,7 @@ function throwAway(c) {
 // ------------------------------------------------------------------ every screen: the logo, and the ••• menu
 // the logo on the left; on the right, anything a screen adds (Today's date) and the ••• menu
 function header(extra = '') {
-  return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: home', onclick: () => toStart() }, logo('span')),
+  return h('header', { class: 'bar' }, h('button', { class: 'logo-btn', type: 'button', 'aria-label': 'Doable: home', onclick: () => toStart() }, logo('span', true)),
     h('div', { class: 'bar-end' }, extra,
       h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'menu', html: ICON.dots, onclick: openMenu })));
 }
@@ -705,13 +708,12 @@ function openNewCard() {
   }
   setDue(null);
 
-  const form = h('form', { class: 'new-card-form', onsubmit: async e => {
-    e.preventDefault();
+  // put the card away: into the To-Do's, onto To-Day's, or (with a date) until then. True once it's saved.
+  async function addIt(into) {
     const text = tidyText(field.value);
-    if (!text) { field.focus(); return; }
-    if (busy) return;
-    // where it goes: the button tapped (Enter: the To-Do's)
-    const into = due ? 'later' : e.submitter?.dataset.to || 'todo';
+    if (!text) { field.focus(); return false; }
+    if (busy) return false;
+    if (due) into = 'later';
     busy = true; actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
       const { card } = await api('POST', '/api/cards', { text, notes: details.value, due_on: due, pile: into === 'today' ? 'today' : undefined,
@@ -722,11 +724,21 @@ function openNewCard() {
       if (due) toast(seeYou(due));
       else toast(into === 'today' ? 'Added to your To-Day’s' : 'Added to your To-Do’s');
       next();                                                // a blank card for the next one
+      return true;
     } catch (err) {
       busy = false; actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
       if (!err.quiet) toast(err.message);
+      return false;
     }
-  } }, h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box, actions);
+  }
+  // the button tapped (Enter: the To-Do's)
+  const form = h('form', { class: 'new-card-form', onsubmit: e => { e.preventDefault(); addIt(e.submitter?.dataset.to || 'todo'); } },
+    h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box, actions,
+    // All done: closes it (anything written but not yet put away goes into the To-Do's first, or for its date)
+    h('button', { class: 'btn quiet all-done', type: 'button', onclick: async () => {
+      if (tidyText(field.value) && !(await addIt('todo'))) return;
+      d.close();
+    } }, 'All done'));
   // after Not today, Today or Save for: the card's put away and a blank one takes its place, ready for the next to-do
   function next() {
     field.value = ''; details.value = ''; details.style.height = '';

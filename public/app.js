@@ -251,7 +251,17 @@ const cardWords = c => [h('p', {}, c.text), c.notes ? h('div', { class: 'card-de
 // a pencil in the top card's corner: tap it to open (and edit) it
 const editMark = () => h('span', { class: 'card-hint edit-mark', 'aria-hidden': 'true', html: ICON.edit });
 // above the pile, which way to swipe: what left does on the left, what right does on the right
-const swipeGuide = (left, right) => h('div', { class: 'swipe-guide' }, h('span', {}, left), h('span', {}, right));
+// above To-Day's cards: ← Later and Done →, which way to swipe the card; or tap them (the card goes, as if swiped)
+function swipeGuide() {
+  const go = to => () => {
+    if (!home?.top || home.finishing) return;
+    home.top.el.style.setProperty(to === 'done' ? '--yes' : '--no', 1);   // its stamp: Ta-Dah! or Later
+    settleTop(home.top.c, home.top.el, to);
+  };
+  return h('div', { class: 'swipe-guide' },
+    h('button', { class: 'guide-later', type: 'button', 'aria-label': 'Later', onclick: go('back') }, h('span', { class: 'arrow' }, '←'), ' Later'),
+    h('button', { class: 'guide-done', type: 'button', 'aria-label': 'Done', onclick: go('done') }, 'Done ', h('span', { class: 'arrow' }, '→')));
+}
 const dateMark = c => c.due_on ? h('span', { class: 'extras' }, chip(c)) : '';   // the details are on the card, so no details mark
 const LINE = 32, RULED_TOP = 56, RULED_BOTTOM = 18;
 function rule(card) {
@@ -308,7 +318,7 @@ function showHome() {
   const dateLine = h('p', { class: 'today-date' }, longDate());   // today's date, small, under the heading
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
   const tiles = pileTiles('today');
-  const guide = swipeGuide('← Later', 'Done →');
+  const guide = swipeGuide();
   app.replaceChildren(header(), tiles,
     h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'Your day, one task at a time')), dateLine, guide, list);
   app.className = 'home';
@@ -400,8 +410,8 @@ function restToday() { try { localStorage.setItem(REST, dateKey()); } catch {} }
 function backAtIt() { try { localStorage.removeItem(REST); } catch {} }
 
 // To-Day’s as cards: the top card only, fanned over the rest, with Done. One thing at a time, against list paralysis.
-// Tap the card to open it. Swipe right when it's done (Ta-Dah!), or tick its box; left for later (the back of today's cards);
-// the next comes up.
+// Tap the card to open it. Swipe right (or tap Done →) when it's done (Ta-Dah!), left (or ← Later) for later (the back of
+// today's cards); the next comes up.
 function showTop(today) {
   const top = today[0];
   const key = [top.id, top.text, top.notes || '', top.due_on || '', Math.min(today.length, 3)].join('|');
@@ -409,20 +419,10 @@ function showTop(today) {
   const fresh = home.topKey?.split('|')[0] !== String(top.id);
   home.topKey = key;
   let moved = false;                                        // a swipe isn't a tap
-  // the tick box in the corner: done without swiping. It fills in green with a tick, then the card goes, as a swipe right
-  const tick = h('button', { class: 'tick-box', type: 'button', 'aria-label': `Done: ${top.text}`,
-    onpointerdown: e => e.stopPropagation(),                // not the start of a swipe
-    onclick: async e => {
-      e.stopPropagation();                                  // not a tap on the card
-      if (top.leaving || home?.finishing || tick.classList.contains('ticked')) return;
-      tick.classList.add('ticked');
-      if (!calm.matches) await new Promise(r => setTimeout(r, 380));
-      if (home?.top?.el === el) settleTop(top, el, 'done');
-    } }, h('span', { html: ICON.check }));
   const el = h('div', { class: 'card sort-card today-top', role: 'button', tabindex: '0', 'aria-label': `${top.text}. Open it`,
     onclick: () => { if (moved) { moved = false; return; } openCard(top); },
     onkeydown: e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); openCard(top); } } },
-    cardWords(top), dateMark(top), editMark(), tick,
+    cardWords(top), dateMark(top), editMark(),
     h('span', { class: 'stamp yes', 'aria-hidden': 'true' }, 'Ta-Dah!'), h('span', { class: 'stamp no', 'aria-hidden': 'true' }, 'Later'));
   home.top = { c: top, el };
   // pull it right: done; left: back in the To-Do's

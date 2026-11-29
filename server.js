@@ -306,12 +306,12 @@ function dueDate(d) {
   return d;
 }
 
-// A new card goes on top of the To do pile or, with a date still to come, waits for it.
-// A new card. body: { text, notes?, due_on?, pile?, date } (date = the user's local date today). It goes on top of the
-// To do pile, or at the end of today's list with pile 'today'; a date still to come sets it aside until then.
+// A new card. body: { text, notes?, due_on?, pile?, at?, date } (date = the user's local date today). It goes on top of the
+// To do pile (or at the bottom, with at 'bottom'), or at the end of today's list with pile 'today'; a date still to come
+// sets it aside until then.
 function addCard(user, body) {
   const text = cleanText(body.text), due = dueDate(body.due_on), notes = body.notes == null ? null : cleanNotes(body.notes);
-  let pile = 'todo', pos = edge(user.id, 'todo', 'top'), todayOn = null;
+  let pile = 'todo', pos = edge(user.id, 'todo', body.at === 'bottom' ? 'bottom' : 'top'), todayOn = null;
   if ((due || body.pile === 'today') && !isDate(body.date)) fail(400, 'Missing today’s date.');
   if (due && due > body.date) { pile = 'later'; pos = 0; }
   else if (body.pile === 'today') { pile = 'today'; pos = edge(user.id, 'today', 'bottom'); todayOn = body.date; }

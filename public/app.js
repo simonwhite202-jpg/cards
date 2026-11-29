@@ -608,16 +608,15 @@ function openPicker(input) {
 }
 // The date field behind a calendar button. It's invisible and sits on top of the button, so a tap on a phone lands on it
 // and opens the phone's own date picker (an iPhone won't open one from code); with a mouse, a click opens it with
-// showPicker. Phones ignore min, so a day before tomorrow is turned away.
-function dateInput(value, onPick) {
+// showPicker. Phones ignore min, so a day before tomorrow is turned away. current() is the date it has now (if any).
+function dateInput(current, onPick) {
   const input = h('input', { type: 'date', tabindex: '-1', 'aria-hidden': 'true', min: dateKey(addDays(1)) });
-  input.value = value || '';
+  input.value = current() || '';
   input.addEventListener('click', () => { if (mouse.matches) openPicker(input); });
   input.addEventListener('change', () => {
-    const v = input.value;
-    if (!v || v === (value || '')) return;
-    if (v <= dateKey()) { input.value = value || ''; toast('Pick tomorrow or later'); return; }
-    value = v;
+    const v = input.value, now = current() || '';
+    if (!v || v === now) return;
+    if (v <= dateKey()) { input.value = now; toast('Pick tomorrow or later'); return; }
     onPick(v);
   });
   return input;
@@ -650,9 +649,10 @@ const closeButton = (label, fn) => h('button', { class: 'x', type: 'button', 'ar
 function openNewCard(to = 'today', added) {
   const plain = to === 'today' ? 'Add to To-Day’s' : 'Add to To-Do’s';
   let due = null, busy = false;
-  const field = h('textarea', { class: 'sheet-name', rows: 2, maxlength: 500, placeholder: 'What needs doing?', 'aria-label': 'What needs doing?',
+  const field = h('textarea', { class: 'sheet-name', rows: 1, maxlength: 500, placeholder: 'What needs doing?', 'aria-label': 'What needs doing?',
     enterkeyhint: 'done', autocomplete: 'off' });
-  const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight}px`; };
+  // as tall as its words (two lines while it's empty, so What needs doing? has room to wrap)
+  const grow = () => { field.style.height = 'auto'; field.style.height = `${Math.max(field.scrollHeight, field.value ? 0 : 64)}px`; };
   field.addEventListener('input', grow);
   field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   const nameRow = h('div', { class: 'name-row' }, field);
@@ -662,13 +662,18 @@ function openNewCard(to = 'today', added) {
   if (mic) nameRow.append(mic);
   details.addEventListener('input', () => { details.style.height = 'auto'; details.style.height = `${Math.max(details.scrollHeight, 96)}px`; });
   const add = h('button', { class: 'btn primary', type: 'submit' }, plain);
+  // on To-Do's: Not today (to the bottom of the To-Do's) and Today (onto To-Day's), like a card's popup
+  const choices = to === 'pile' ? [h('button', { class: 'btn secondary', type: 'submit', 'data-to': 'todo' }, 'Not today'),
+    h('button', { class: 'btn primary', type: 'submit', 'data-to': 'today' }, 'Today')] : [add];
+  const actions = h('div', { class: 'actions' }, choices);
 
   // the date button: a calendar icon, or the date it's set aside until (with a × to take it off)
-  const input = dateInput(null, v => setDue(v));
+  const input = dateInput(() => due, v => setDue(v));
   const corner = h('span', { class: 'date-corner' });
   function setDue(v) {
     due = v || null; input.value = due || '';
     add.textContent = due ? `Save for ${dayWord(due)}` : plain;
+    actions.replaceChildren(...(due ? [add] : choices));      // a date: just Save for …
     corner.replaceChildren(...[due && h('button', { class: 'date-clear', type: 'button', 'aria-label': 'Take the date off', html: ICON.close, onclick: () => setDue(null) }),
       h('span', { class: 'picker' }, h('button', { class: `date-btn${due ? ' set' : ''}`, type: 'button', onclick: () => openPicker(input),
         'aria-label': due ? `Date: ${dayName(due)}. Change it` : 'Add a date' }, h('span', { html: ICON.cal }), due ? h('span', {}, shortDay(due)) : ''), input)].filter(Boolean));
@@ -680,23 +685,26 @@ function openNewCard(to = 'today', added) {
     const text = tidyText(field.value);
     if (!text) { field.focus(); return; }
     if (busy) return;
-    busy = true; add.disabled = true;
+    // where it goes: the button tapped (Enter: To-Do's on the To-Do's screen, To-Day's on To-Day's)
+    const into = due ? 'later' : e.submitter?.dataset.to || (to === 'today' ? 'today' : 'todo');
+    busy = true; actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
-      const { card } = await api('POST', '/api/cards', { text, notes: details.value, due_on: due, pile: to === 'today' && !due ? 'today' : undefined, date: dateKey() });
+      const { card } = await api('POST', '/api/cards', { text, notes: details.value, due_on: due, pile: into === 'today' ? 'today' : undefined,
+        at: to === 'pile' && into === 'todo' ? 'bottom' : undefined, date: dateKey() });
       cards.set(card.id, card);
       backAtIt();
       d.close();
       paint();
       added?.(card);
       if (due) toast(seeYou(due));
-      else if (to === 'pile') toast('Added to your To-Do’s');
+      else if (to === 'pile') toast(into === 'today' ? 'Added to your To-Day’s' : 'Added to your To-Do’s');
     } catch (err) {
-      busy = false; add.disabled = false;
+      busy = false; actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
       if (!err.quiet) toast(err.message);
     }
-  } }, h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box,
-    h('div', { class: 'actions' }, add));
+  } }, h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box, actions);
   const d = upSheet('card-sheet new-card-sheet', form);
+  grow();
   field.focus();
 }
 
@@ -748,7 +756,7 @@ const saveCard = (c, body) => save(c, body);
 // The date button at the top right of a card's sheet: a calendar icon, or the date the card's held until (with a × to take
 // it off). Picking a date holds the card until then; that day it's back on the To do pile.
 function dateButton(c, closeSheet) {
-  const input = dateInput(c.due_on, v => { closeSheet(); setDate(c, v); });
+  const input = dateInput(() => c.due_on, v => { closeSheet(); setDate(c, v); });
   const btn = h('button', { class: `date-btn${c.due_on ? ' set' : ''}`, type: 'button', onclick: () => openPicker(input),
     'aria-label': c.due_on ? `Date: ${dayName(c.due_on)}. Change it` : 'Add a date' },
     h('span', { html: ICON.cal }), c.due_on ? h('span', {}, shortDay(c.due_on)) : '');

@@ -341,9 +341,10 @@ function tileCounts() {
   nav.done.set(state.doneToday);
 }
 function tile(name, current) {
-  const t = TILES[name], count = h('b', { hidden: true }), label = h('span', { class: 'tile-label' }, t.label);
+  const t = TILES[name], count = h('b', { class: 'tile-count', 'aria-hidden': 'true' });
+  const label = h('span', { class: 'tile-label' }, h('span', { class: 'tile-name' }, t.label), count);
   const el = h('button', { class: `tile tile-${name}`, type: 'button', onclick: t.go, 'data-action': t.tip, ...(name === current && { 'aria-current': 'page' }) },
-    label, count);                                          // a tab: its name (the count is for screen readers)
+    label);                                                 // a tab: its name and a round count
   return { el, stack: label, set(n) {                       // stack: what a card flies to, and what bumps when it lands
     count.textContent = n;
     el.setAttribute('aria-label', `${t.label}: ${n} ${n === 1 ? NAMES[name].replace('’s', '') : NAMES[name]}${name === 'done' ? ' today' : ''}`);

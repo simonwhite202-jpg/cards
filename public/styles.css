@@ -177,7 +177,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .todo-list { display: flex; flex-direction: column; gap: 22px; padding: 4px 0 30px; }
 .todo-list > .welcome { align-self: center; }
 .todo-card { position: relative; padding: 22px 20px 14px; border-radius: 16px; background: var(--grain), var(--paper); text-align: left; cursor: pointer;
-  box-shadow: 0 0 0 1px var(--border), 0 5px 0 -1px var(--paper), 0 5px 0 0 var(--border), var(--shadow-contact); transition: box-shadow .15s, transform .15s; }
+  box-shadow: 0 0 0 1px var(--border), var(--shadow); transition: box-shadow .15s, transform .15s; }   /* a single card, not a pile */
 @media (hover: hover) { .todo-card:hover { transform: translateY(-2px); } }
 .todo-card:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
 .todo-card .words { min-height: 96px; background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px); }
@@ -194,9 +194,13 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* the three pages: tabs in plain words under the header, the one you're on underlined in green */
 .tiles { display: flex; margin-top: 18px; border-bottom: 1px solid var(--border); }
 .tile { position: relative; flex: 1 1 0; min-width: 0; display: flex; justify-content: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
-.tile-label { display: block; padding: 12px 10px 11px; margin-bottom: -1px; border-bottom: 4px solid transparent; border-radius: 2px;
+.tile-label { display: flex; align-items: center; gap: 6px; padding: 12px 8px 11px; margin-bottom: -1px; border-bottom: 4px solid transparent; border-radius: 2px;
   font: 400 16px/20px var(--text); white-space: nowrap; transition: border-color .15s; }
 .tile[aria-current="page"] .tile-label { font-weight: 600; border-bottom-color: var(--logo-green); }
+/* each tab's count, in a little circle */
+.tile-count { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--leaf); color: var(--on-fill); font: 700 12px/1 var(--text); font-variant-numeric: tabular-nums; }
+.tile[aria-current="page"] .tile-count { background: var(--logo-green); }
 @media (hover: hover) { .tile:not([aria-current="page"]):hover .tile-label { border-bottom-color: var(--border); } }
 .tile:focus-visible { outline: none; }
 .tile:focus-visible .tile-label { outline: 2px solid var(--forest); outline-offset: -2px; border-radius: 8px; }
@@ -207,7 +211,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 @media (hover: hover) { .tile:hover::after { opacity: 1; translate: -50% 0; } }
 .tile:focus-visible::after { opacity: 1; translate: -50% 0; }
 /* the page's side margins on a phone */
-@media (max-width: 420px) { #app { padding: 0 16px; } .tile-label { font-size: 15px; padding-inline: 6px; } }
+@media (max-width: 420px) { #app { padding: 0 16px; } .tile-label { font-size: 15px; gap: 5px; padding-inline: 4px; } .tile-count { min-width: 20px; height: 20px; padding: 0 5px; font-size: 11px; } }
+@media (max-width: 350px) { .tile-label { font-size: 14px; gap: 4px; padding-inline: 2px; } .tile-count { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; } }
 /* To-Day's heading */
 .today-head { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin: 30px 0 18px; text-align: left; }
 .today-title, .todo-title { margin: 0; white-space: nowrap; }

@@ -373,8 +373,8 @@ function paint() {
     const today = pile('today').filter(c => !c.leaving);
     home.dateLine.textContent = longDate();
     home.guide.hidden = !today.length;
-    // everything picked is done (Ta-Dah! All done, or That’s a wrap): just those words, without the heading and date
-    home.head.hidden = home.dateLine.hidden = !today.length && state.doneToday > 0;
+    // the heading and date only while there are cards on To-Day’s; otherwise just the words (A clean slate, Ta-Dah!…)
+    home.head.hidden = home.dateLine.hidden = !today.length;
     app.classList.toggle('all-done', home.head.hidden);
     if (!today.length) { home.topKey = null; home.list.className = 'today'; home.list.replaceChildren(moreToday()); }   // nothing (left) on To-Day’s
     else if (!home.finishing) showTop(today);

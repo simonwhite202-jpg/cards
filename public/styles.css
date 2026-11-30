@@ -129,7 +129,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 /* the picker card: warm matte paper with a fine border, barely-there grain, a coral rule along the top, and pale writing
    lines from below the calendar button. The task's name sits on the top lines (32px lines, 32px apart), its details on the
    lines underneath; a long name makes the card taller. */
-.sort-card { display: block; width: 100%; min-height: calc(100cqw / 1.5); padding: 56px 24px 18px; border-radius: 16px;
+.sort-card { display: block; width: 100%; min-height: calc(100cqw / 1.5 - 32px); padding: 56px 24px 18px; border-radius: 16px;
   background: var(--grain), var(--paper); box-shadow: 0 0 0 1px var(--border), var(--shadow-contact);
   text-align: left; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .sort-card::before { height: 5px; }
@@ -142,7 +142,7 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
   white-space: pre-line; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .sort-card .extras { position: absolute; top: 20px; left: 24px; }
 /* the cards underneath fan out a little, like a real pile */
-/* the pile: cards 3:2 landscape, about 80% of the width (never narrower than 250px, unless the screen is) */
+/* the pile: cards 3:2 landscape less one writing line, about 80% of the width (never narrower than 250px, unless the screen is) */
 .pile-stack { width: 80%; min-width: min(100%, 250px); }
 .pile-stack { position: relative; container-type: inline-size; }
 .pile-stack .sort-card { position: relative; z-index: 1; }
@@ -236,6 +236,15 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .more { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 0 10px; text-align: center; }
 .more h2 { font: 700 24px/30px var(--display); color: var(--forest); }
 .more .hint { font-size: 16px; text-wrap: balance; }   /* no lone word on the last line */
+/* an empty To-Do's or To-Day's: a blank card drawing above the words */
+.empty-state { padding-top: 34px; }
+.empty-state h2 { margin-top: 10px; color: var(--ink); }
+.empty-state .hint { max-width: 28ch; color: var(--muted); }
+svg.empty-art { width: 150px; height: auto; stroke-width: 1.6; }
+.empty-art .ea-card { fill: var(--paper); stroke: var(--border); stroke-width: 1.6; }
+.empty-art .ea-rule { stroke: var(--rule); stroke-width: 3; }
+.empty-art .ea-line { stroke: var(--line); stroke-width: 1.4; }
+.empty-art .ea-spark { stroke: var(--leaf); stroke-width: 3; }
 .more-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 440px; margin-top: 20px; }
 .more-actions .btn { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 /* nothing picked yet: the one green button */

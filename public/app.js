@@ -236,17 +236,18 @@ document.addEventListener('keydown', e => {
   if ((e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || document.querySelector('dialog[open]') || e.target.closest('input, textarea')) return;
   if (view === 'home' && home?.top?.el.isConnected) { e.preventDefault(); settleTop(home.top.c, home.top.el, e.key === 'ArrowRight' ? 'done' : 'back'); }
 });
-// To-Do's with nothing in it: a nudge to add cards (a new account gets a welcome)
-function welcome() {
-  const fresh = !state.doneCount && !pile('today').length && !pile('later').length;
-  return h('div', { class: 'more welcome' },
-    h('h2', {}, fresh ? 'Welcome to Doable!' : 'Nothing to organise yet.'),
-    h('p', { class: 'hint' }, fresh ? 'Tap Add To-Do at the top and write down one thing that needs doing. Add as many as you like.'
-      : 'Your To-Do’s pile is empty. Tap Add To-Do at the top to write down anything that needs doing.'));
-}
+// An empty page: a blank index card, tilted, with a little sparkle, then what to do about it
+const EMPTY_ART = '<svg class="empty-art" viewBox="0 0 160 116" aria-hidden="true"><g transform="rotate(-5 76 70)">'
+  + '<rect class="ea-card" x="16" y="34" width="120" height="76" rx="8"/><path class="ea-rule" d="M24 34h104"/>'
+  + '<path class="ea-line" d="M28 54h96M28 67h96M28 80h96M28 93h96"/></g>'
+  + '<path class="ea-spark" d="M131 12l4 11M144 20l-7 8M150 34l-10 2"/></svg>';
+const emptyState = (title, words) => h('div', { class: 'more empty-state' },
+  h('span', { html: EMPTY_ART }), h('h2', {}, title), h('p', { class: 'hint' }, words));
+// To-Do's with nothing in it
+const welcome = () => emptyState(['No ', nb('to-dos'), ' yet'], 'Add a card to get it off your mind.');
 
 // A pile card: the task's name on the top writing line, its details on the lines underneath. A long name makes the card
-// taller rather than its words smaller; the details get the lines left on the 3:2 card (at least two), then trail off.
+// taller rather than its words smaller; the details get the lines left on the card (3:2, less one line) (at least two), then trail off.
 const cardWords = c => [h('p', {}, c.text), c.notes ? h('div', { class: 'card-details' }, c.notes) : ''];
 // a pencil in the top card's corner: tap it to open (and edit) it
 const editMark = () => h('span', { class: 'card-hint edit-mark', 'aria-hidden': 'true', html: ICON.edit });
@@ -267,7 +268,7 @@ const LINE = 32, RULED_TOP = 56, RULED_BOTTOM = 18;
 function rule(card) {
   const p = card?.querySelector(':scope > p'), details = card?.querySelector(':scope > .card-details');
   if (!p || !details || !card.isConnected) return;
-  const rows = Math.floor((card.offsetWidth / 1.5 - RULED_TOP - RULED_BOTTOM) / LINE), lines = Math.round(p.offsetHeight / LINE);
+  const rows = Math.floor((card.offsetWidth / 1.5 - LINE - RULED_TOP - RULED_BOTTOM) / LINE), lines = Math.round(p.offsetHeight / LINE);
   details.style.webkitLineClamp = details.style.lineClamp = String(Math.max(2, rows - lines));
 }
 const rulePile = () => requestAnimationFrame(() => document.querySelectorAll('.pile-stack .sort-card').forEach(rule));
@@ -382,19 +383,12 @@ function paint() {
 const todos = n => `${n} To-Do${n === 1 ? '' : '’s'}`;   // 1 To-Do, 2 To-Do’s
 function moreToday() {
   const done = state.doneToday > 0, waiting = pile('todo').length;
-  const fresh = !done && !state.doneCount && !pile('later').length;   // a new account
-  if (!waiting) return h('div', { class: 'more' },            // nothing in the pile either: just the words
-    h('h2', {}, done ? 'Ta-Dah! All done.' : fresh ? 'Welcome to Doable!' : 'A clean slate!'),
-    h('p', { class: 'hint' }, done ? 'If you want, add more cards, or just kick back and relax for a bit!'
-      : fresh ? 'Tap Add To-Do at the top and write down one thing that needs doing. Add as many as you like.'
-      : 'Nothing on To-Day’s and no To-Do’s waiting. Tap Add To-Do at the top to write one down.'));
+  if (!done && !restingToday()) return emptyState('A clean slate', ['Pick a card from ', nb('To-dos'), ' when you’re ready.']);   // nothing picked yet
+  if (!waiting) return h('div', { class: 'more' },            // all done, nothing in the pile either: just the words
+    h('h2', {}, 'Ta-Dah! All done.'), h('p', { class: 'hint' }, 'If you want, add more cards, or just kick back and relax for a bit!'));
   if (restingToday()) return h('div', { class: 'more rest' },
     h('h2', {}, done ? 'That’s a wrap.' : 'A rest day.'),
     h('p', { class: 'hint' }, done ? `${tadahs(state.doneToday)} today. See you tomorrow.` : 'Lovely. See you tomorrow.'));
-  if (!done) return h('div', { class: 'more' },              // nothing picked yet: one green button
-    h('h2', {}, 'Nothing on To-Day’s yet.'),
-    h('p', { class: 'hint' }, `You’ve got ${todos(waiting)} waiting.`),
-    h('button', { class: 'btn pick-today', type: 'button', onclick: () => showPick() }, 'Pick today’s cards'));
   return h('div', { class: 'more' },
     h('h2', {}, 'Ta-Dah! All done.'),
     h('p', { class: 'hint' }, `${todos(waiting)} still waiting. Fancy a few more?`),

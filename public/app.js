@@ -237,10 +237,12 @@ document.addEventListener('keydown', e => {
   if (view === 'home' && home?.top?.el.isConnected) { e.preventDefault(); settleTop(home.top.c, home.top.el, e.key === 'ArrowRight' ? 'done' : 'back'); }
 });
 // An empty page: a blank index card, tilted, with a little sparkle, then what to do about it
-const EMPTY_ART = '<svg class="empty-art" viewBox="0 0 160 116" aria-hidden="true"><g transform="rotate(-5 76 70)">'
-  + '<rect class="ea-card" x="16" y="34" width="120" height="76" rx="8"/><path class="ea-rule" d="M24 34h104"/>'
-  + '<path class="ea-line" d="M28 54h96M28 67h96M28 80h96M28 93h96"/></g>'
-  + '<path class="ea-spark" d="M131 12l4 11M144 20l-7 8M150 34l-10 2"/></svg>';
+const EMPTY_ART = '<svg class="empty-art" viewBox="0 0 200 150" aria-hidden="true"><g transform="rotate(-7 96 104)">'
+  + '<rect class="ea-shadow" x="37" y="68" width="122" height="78" rx="10"/>'
+  + '<rect class="ea-card" x="35" y="65" width="122" height="78" rx="10"/>'
+  + '<path class="ea-rule" d="M35.8 74a10 10 0 0 1 9.2-9h102a10 10 0 0 1 9.2 9"/>'
+  + '<path class="ea-line" d="M49 87h94M49 101h94M49 115h94M49 129h94"/></g>'
+  + '<path class="ea-spark" d="M154 35l3 11M172 42l-7 9M181 59l-12 2"/></svg>';
 // the drawing is a button: tap it to do what the words say
 const emptyState = (title, words, label, go) => h('div', { class: 'more empty-state' },
   h('button', { class: 'empty-art-btn', type: 'button', 'aria-label': label, onclick: go, html: EMPTY_ART }), h('h2', {}, title), h('p', { class: 'hint' }, words));

@@ -241,10 +241,11 @@ const EMPTY_ART = '<svg class="empty-art" viewBox="0 0 160 116" aria-hidden="tru
   + '<rect class="ea-card" x="16" y="34" width="120" height="76" rx="8"/><path class="ea-rule" d="M24 34h104"/>'
   + '<path class="ea-line" d="M28 54h96M28 67h96M28 80h96M28 93h96"/></g>'
   + '<path class="ea-spark" d="M131 12l4 11M144 20l-7 8M150 34l-10 2"/></svg>';
-const emptyState = (title, words) => h('div', { class: 'more empty-state' },
-  h('span', { html: EMPTY_ART }), h('h2', {}, title), h('p', { class: 'hint' }, words));
-// To-Do's with nothing in it
-const welcome = () => emptyState(['No ', nb('to-dos'), ' yet'], 'Add a card to get it off your mind.');
+// the drawing is a button: tap it to do what the words say
+const emptyState = (title, words, label, go) => h('div', { class: 'more empty-state' },
+  h('button', { class: 'empty-art-btn', type: 'button', 'aria-label': label, onclick: go, html: EMPTY_ART }), h('h2', {}, title), h('p', { class: 'hint' }, words));
+// To-Do's with nothing in it: tap the card to add one
+const welcome = () => emptyState(['No ', nb('to-dos'), ' yet'], 'Add a card to get it off your mind.', 'Add To-Do', () => openNewCard());
 
 // A pile card: the task's name on the top writing line, its details on the lines underneath. A long name makes the card
 // taller rather than its words smaller; the details get the lines left on the card (3:2, less one line) (at least two), then trail off.
@@ -383,7 +384,7 @@ function paint() {
 const todos = n => `${n} To-Do${n === 1 ? '' : '’s'}`;   // 1 To-Do, 2 To-Do’s
 function moreToday() {
   const done = state.doneToday > 0, waiting = pile('todo').length;
-  if (!done && !restingToday()) return emptyState('A clean slate', ['Pick a card from ', nb('To-dos'), ' when you’re ready.']);   // nothing picked yet
+  if (!done && !restingToday()) return emptyState('A clean slate', ['Pick a card from ', nb('To-dos'), ' when you’re ready.'], 'Go to To-Do’s', () => showPick());   // nothing picked yet
   if (!waiting) return h('div', { class: 'more' },            // all done, nothing in the pile either: just the words
     h('h2', {}, 'Ta-Dah! All done.'), h('p', { class: 'hint' }, 'If you want, add more cards, or just kick back and relax for a bit!'));
   if (restingToday()) return h('div', { class: 'more rest' },

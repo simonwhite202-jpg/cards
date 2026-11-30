@@ -241,6 +241,9 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .empty-state h2 { margin-top: 10px; color: var(--ink); }
 .empty-state .hint { max-width: 28ch; color: var(--muted); }
 svg.empty-art { width: 150px; height: auto; stroke-width: 1.6; }
+.empty-art-btn { display: block; padding: 6px; border: 0; border-radius: 16px; background: none; transition: transform .15s; }
+@media (hover: hover) { .empty-art-btn:hover { transform: translateY(-3px) rotate(-1deg); } }
+.empty-art-btn:active { transform: scale(.96); }
 .empty-art .ea-card { fill: var(--paper); stroke: var(--border); stroke-width: 1.6; }
 .empty-art .ea-rule { stroke: var(--rule); stroke-width: 3; }
 .empty-art .ea-line { stroke: var(--line); stroke-width: 1.4; }

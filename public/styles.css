@@ -241,7 +241,12 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .empty-state { padding-top: 34px; }
 .empty-state h2 { margin-top: 10px; color: var(--ink); }
 .empty-state .hint { max-width: 28ch; color: var(--muted); }
-svg.empty-art { width: 150px; height: auto; stroke-width: 1.6; }
+svg.empty-art { width: 170px; height: auto; overflow: visible; }
+.empty-art .ea-shadow { fill: var(--border); stroke: none; opacity: .55; }
+.empty-art .ea-card { fill: var(--paper); stroke: var(--border); stroke-width: 2.2; }
+.empty-art .ea-rule { stroke: var(--rule); stroke-width: 3.2; }
+.empty-art .ea-line { stroke: var(--border); stroke-width: 1.2; opacity: .9; }
+.empty-art .ea-spark { stroke: var(--logo-green); stroke-width: 4.5; }
 .empty-art-btn { display: block; padding: 6px; border: 0; border-radius: 16px; background: none; transition: transform .15s; }
 @media (hover: hover) { .empty-art-btn:hover { transform: translateY(-3px) rotate(-1deg); } }
 .empty-art-btn:active { transform: scale(.96); }

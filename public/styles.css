@@ -239,7 +239,8 @@ dialog.menu::backdrop { background: rgba(16, 43, 33, .12); }
 .more .hint { font-size: 16px; text-wrap: balance; }   /* no lone word on the last line */
 /* an empty To-Do's or To-Day's: a blank card drawing above the words */
 .empty-state { padding-top: 34px; }
-.empty-state h2 { margin-top: 10px; color: var(--ink); }
+.empty-state h2 { color: var(--ink); }
+.empty-state > .empty-art-btn { margin: 8px 0 4px; }
 .empty-state .hint { max-width: 28ch; color: var(--muted); }
 svg.empty-art { width: 170px; height: auto; overflow: visible; }
 .empty-art .ea-shadow { fill: var(--border); stroke: none; opacity: .55; }

@@ -243,9 +243,12 @@ const EMPTY_ART = '<svg class="empty-art" viewBox="0 0 200 150" aria-hidden="tru
   + '<path class="ea-rule" d="M35.8 74a10 10 0 0 1 9.2-9h102a10 10 0 0 1 9.2 9"/>'
   + '<path class="ea-line" d="M49 87h94M49 101h94M49 115h94M49 129h94"/></g>'
   + '<path class="ea-spark" d="M154 35l3 11M172 42l-7 9M181 59l-12 2"/></svg>';
-// the drawing is a button: tap it to do what the words say
-const emptyState = (title, words, label, go) => h('div', { class: 'more empty-state' },
-  h('button', { class: 'empty-art-btn', type: 'button', 'aria-label': label, onclick: go, html: EMPTY_ART }), h('h2', {}, title), h('p', { class: 'hint' }, words));
+// An empty or finished page: the headline, the drawing, then the words (and any buttons). With go, the drawing is a
+// button: tap it to do what the words say.
+const emptyState = (title, words, label, go, ...more) => h('div', { class: 'more empty-state' }, h('h2', {}, title),
+  go ? h('button', { class: 'empty-art-btn', type: 'button', 'aria-label': label, onclick: go, html: EMPTY_ART })
+    : h('span', { class: 'empty-art-btn', html: EMPTY_ART }),
+  h('p', { class: 'hint' }, words), ...more);
 // To-Do's with nothing in it: tap the card to add one
 const welcome = () => emptyState(['No ', nb('to-dos'), ' yet'], 'Add a card to get it off your mind.', 'Add To-Do', () => openNewCard());
 
@@ -295,6 +298,8 @@ function showPick() {
 function paintTodos() {
   const todo = pile('todo').filter(c => !c.leaving);
   todoList.replaceChildren(...(todo.length ? todo.map(todoCard) : [welcome()]));
+  todoList.previousElementSibling.hidden = !todo.length;   // the page heading only over cards; empty, just No to-dos yet
+  app.classList.toggle('all-done', !todo.length);
 }
 // a To-Do on the list: its name and details on the writing lines, and + Today; tap it to open it
 function todoCard(c) {
@@ -373,8 +378,8 @@ function paint() {
     const today = pile('today').filter(c => !c.leaving);
     home.dateLine.textContent = longDate();
     home.guide.hidden = !today.length;
-    // everything picked is done (Ta-Dah! All done, or That’s a wrap): just those words, without the heading and date
-    home.head.hidden = home.dateLine.hidden = !today.length && state.doneToday > 0;
+    // the heading and date only while there are cards on To-Day’s; otherwise just the words (A clean slate, Ta-Dah!…)
+    home.head.hidden = home.dateLine.hidden = !today.length;
     app.classList.toggle('all-done', home.head.hidden);
     if (!today.length) { home.topKey = null; home.list.className = 'today'; home.list.replaceChildren(moreToday()); }   // nothing (left) on To-Day’s
     else if (!home.finishing) showTop(today);
@@ -390,14 +395,11 @@ const todos = n => `${n} To-Do${n === 1 ? '' : '’s'}`;   // 1 To-Do, 2 To-Do�
 function moreToday() {
   const done = state.doneToday > 0, waiting = pile('todo').length;
   if (!done && !restingToday()) return emptyState('A clean slate', ['Pick a card from ', nb('To-dos'), ' when you’re ready.'], 'Go to To-Do’s', () => showPick());   // nothing picked yet
-  if (!waiting) return h('div', { class: 'more' },            // all done, nothing in the pile either: just the words
-    h('h2', {}, 'Ta-Dah! All done.'), h('p', { class: 'hint' }, 'If you want, add more cards, or just kick back and relax for a bit!'));
-  if (restingToday()) return h('div', { class: 'more rest' },
-    h('h2', {}, done ? 'That’s a wrap.' : 'A rest day.'),
-    h('p', { class: 'hint' }, done ? `${tadahs(state.doneToday)} today. See you tomorrow.` : 'Lovely. See you tomorrow.'));
-  return h('div', { class: 'more' },
-    h('h2', {}, 'Ta-Dah! All done.'),
-    h('p', { class: 'hint' }, `${todos(waiting)} still waiting. Fancy a few more?`),
+  if (!waiting) return emptyState('Ta-Dah! All done.', 'If you want, add more cards, or just kick back and relax for a bit!',   // nothing in the pile either
+    'Add To-Do', () => openNewCard());
+  if (restingToday()) return emptyState(done ? 'That’s a wrap.' : 'A rest day.',
+    done ? `${tadahs(state.doneToday)} today. See you tomorrow.` : 'Lovely. See you tomorrow.');
+  return emptyState('Ta-Dah! All done.', `${todos(waiting)} still waiting. Fancy a few more?`, 'Go to To-Do’s', () => showPick(),
     h('div', { class: 'more-actions' },
       h('button', { class: 'btn secondary nah', type: 'button', onclick: () => { restToday(); paint(); } }, 'Nah, I’m done'),
       h('button', { class: 'btn primary yes', type: 'button', onclick: () => showPick() }, 'Yes')));

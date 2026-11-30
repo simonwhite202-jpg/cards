@@ -321,11 +321,11 @@ function showHome() {
   const list = h('section', { class: 'today', 'aria-labelledby': 'today-title' });
   const tiles = pileTiles('today');
   const guide = swipeGuide();
-  app.replaceChildren(header(), tiles,
-    h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'Your day, one task at a time')), dateLine, guide, list);
+  const head = h('div', { class: 'today-head' }, h('h1', { class: 'today-title', id: 'today-title' }, 'Your day, one task at a time'));
+  app.replaceChildren(header(), tiles, head, dateLine, guide, list);
   app.className = 'home';
   view = 'home'; doneView = null;
-  home = { todoDeck: nav.todo, todayDeck: nav.today, doneDeck: nav.done, dateLine, list, guide };
+  home = { todoDeck: nav.todo, todayDeck: nav.today, doneDeck: nav.done, head, dateLine, list, guide };
   paint();
 }
 
@@ -371,6 +371,9 @@ function paint() {
     const today = pile('today').filter(c => !c.leaving);
     home.dateLine.textContent = longDate();
     home.guide.hidden = !today.length;
+    // everything picked is done (Ta-Dah! All done, or That’s a wrap): just those words, without the heading and date
+    home.head.hidden = home.dateLine.hidden = !today.length && state.doneToday > 0;
+    app.classList.toggle('all-done', home.head.hidden);
     if (!today.length) { home.topKey = null; home.list.className = 'today'; home.list.replaceChildren(moreToday()); }   // nothing (left) on To-Day’s
     else if (!home.finishing) showTop(today);
   }

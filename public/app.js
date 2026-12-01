@@ -7,9 +7,9 @@
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
 const NAMES = { todo: 'To-Do’s', today: 'To-Day’s', done: 'Ta-Dah’s' };
-// Talking a card in uses the browser's speech recognition. An iPhone or iPad doesn't run it reliably in a home-screen app
-// (it can freeze or crash the app there), so the microphone button only shows where it works; the keyboard's own
-// dictation key works everywhere. (An iPad says it's a Mac, but one with a touch screen.)
+// Speaking to-do's in uses the browser's speech recognition. An iPhone or iPad doesn't run it reliably in a home-screen app
+// (it can freeze or crash the app there), so there the speech popup asks for the keyboard's own dictation key instead,
+// which works everywhere. (An iPad says it's a Mac, but one with a touch screen.)
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const HOME_SCREEN_APP = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const SR = IOS && HOME_SCREEN_APP ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -484,10 +484,9 @@ function fly(from, toDeck, ghost) {
   });
 }
 
-// ------------------------------------------------------------------ writing a card (typing or talking)
-// One box: the words, the microphone and +. onAdded(card, from): what this screen does with a new card (already on top of
-// the To do pile).
-// Talk a card in: what's heard goes into the field as it comes. Tap the microphone again to stop.
+// ------------------------------------------------------------------ speaking to-do's in
+// Listening: what's heard goes to heard(final, interim) as it comes; each pause ends a final piece. Tap the microphone
+// again to stop. done() once it has stopped, however it ends.
 let rec = null;
 // stop listening (now: drop anything not yet heard). If the browser never says it has stopped, tidy up anyway.
 function stopListening(now) {
@@ -498,21 +497,18 @@ function stopListening(now) {
   r.safety = setTimeout(() => r.finish?.(), 1500);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopListening(true); });
-function dictate(field, mic, holder, after = () => {}) {
-  if (rec) { stopListening(); return; }
+function listen(heard, done) {
   let r;
-  try { r = new SR(); } catch { toast('Voice isn’t available here. You can type instead.'); return; }
+  try { r = new SR(); } catch { toast('Voice isn’t available here. You can type instead.'); return false; }
   rec = r;
   r.lang = navigator.language || 'en-GB';
   r.interimResults = true;
-  r.continuous = false;
-  const before = field.value.trim(), placeholder = field.placeholder, label = mic.getAttribute('aria-label');
+  r.continuous = true;
   r.onresult = e => {
     if (rec !== r) return;                                  // stopped already: ignore anything late
-    const said = [...e.results].map(x => x[0].transcript).join(' ').trim();
-    const text = [before, said].filter(Boolean).join(' ');
-    field.value = text.charAt(0).toUpperCase() + text.slice(1);
-    after();
+    const finals = [], interim = [];
+    for (const x of e.results) (x.isFinal ? finals : interim).push(x[0].transcript.trim());
+    heard(finals.filter(Boolean), interim.join(' ').trim());
   };
   r.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('The microphone is blocked. You can type instead.');
@@ -522,14 +518,35 @@ function dictate(field, mic, holder, after = () => {}) {
   r.finish = () => {                                        // once, however it ends
     r.finish = null; clearTimeout(r.safety);
     if (rec === r) rec = null;
-    holder.classList.remove('listening'); field.placeholder = placeholder; mic.setAttribute('aria-label', label);
-    if (field.isConnected) after();
+    done();
   };
   r.onend = () => r.finish?.();
-  holder.classList.add('listening');
-  field.placeholder = 'Listening…';
-  mic.setAttribute('aria-label', 'Stop listening');
-  try { r.start(); } catch { r.finish(); toast('Voice isn’t working just now. You can type instead.'); }
+  try { r.start(); } catch { r.finish(); toast('Voice isn’t working just now. You can type instead.'); return false; }
+  return true;
+}
+
+// Split what was said into to-do's: at each pause (a new line), at full stops, commas and semicolons, and at the words
+// people use between jobs ("then", "after that", "also"). "And" only splits when both sides have a few words of
+// their own, so "fish and chips" stays one. Openers like "I need to" are dropped, and each starts with a capital.
+const OPENER = /^(?:(?:and|so|um+|uh+|er+m?|ok(?:ay)?|right|oh|well|also|then|plus)\b[\s,]*)*(?:(?:I(?:'ve| have)? (?:need|have|got|must|should|want) to|I've got to|I gotta|I must|I should|need to|got to|have to|remember to|don't forget to|do not forget to|must|gotta)\b\s*)?/i;
+function splitTasks(text) {
+  return text
+    .split(/[\n.!?;,]+|\s*\b(?:and then|and also|after that|then|also|plus|oh and)\b\s*/i)
+    .flatMap(part => {
+      const words = part.trim().split(/\s+/), out = [];
+      let cur = [];
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        // "and" with two or more words either side (not counting a leading "and")
+        if (/^and$/i.test(w) && cur.length >= 2 && words.length - i - 1 >= 2) { out.push(cur.join(' ')); cur = []; continue; }
+        cur.push(w);
+      }
+      out.push(cur.join(' '));
+      return out;
+    })
+    .map(t => tidyText(t.replace(OPENER, '')).replace(/^(?:and|the end)$/i, ''))
+    .filter(t => t.length > 1)
+    .map(t => (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 500));
 }
 
 // Open the browser's own date picker. A date means "not until then", so the earliest is tomorrow.
@@ -588,8 +605,6 @@ function openNewCard() {
   const nameRow = h('div', { class: 'name-row' }, field);
   const details = h('textarea', { class: 'sheet-details', rows: 4, maxlength: 5000, 'aria-label': 'Details', placeholder: 'Add details' });
   const box = h('div', { class: 'card name-box new-card' }, nameRow, details);   // one card: the name on top, the details below
-  const mic = SR && h('button', { class: 'mic', type: 'button', 'aria-label': 'Say it', html: ICON.mic, onclick: () => dictate(field, mic, box, grow) });
-  if (mic) nameRow.append(mic);
   details.addEventListener('input', () => { details.style.height = 'auto'; details.style.height = `${Math.max(details.scrollHeight, 96)}px`; });
   const add = h('button', { class: 'btn primary', type: 'submit' });         // with a date: Save for …
   // Not today (to the bottom of the To-Do's) and Today (onto To-Day's), like a card's popup
@@ -635,7 +650,9 @@ function openNewCard() {
   }
   // the button tapped (Enter: the To-Do's)
   const form = h('form', { class: 'new-card-form', onsubmit: e => { e.preventDefault(); addIt(e.submitter?.dataset.to || 'todo'); } },
-    h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()), corner), box, actions,
+    h('div', { class: 'sheet-top' }, closeButton('Close', () => d.close()),
+      h('span', { class: 'top-right' }, h('button', { class: 'speak-btn', type: 'button', onclick: () => speak() }, h('span', { html: ICON.mic }), 'Add by speech'), corner)),
+    box, actions,
     // That's all for now: closes it (anything written but not yet put away goes into the To-Do's first, or for its date)
     h('button', { class: 'btn quiet all-done', type: 'button', onclick: async () => {
       if (tidyText(field.value) && !(await addIt('todo'))) return;
@@ -643,17 +660,116 @@ function openNewCard() {
     } }, 'That’s all for now'));
   // after Not today, Today or Save for: the card's put away and a blank one takes its place, ready for the next to-do
   function next() {
-    stopListening(true);                                     // the card's put away: don't keep writing into the next
     field.value = ''; details.value = ''; details.style.height = '';
     setDue(null); grow();
     busy = false; actions.querySelectorAll('button').forEach(b => { b.disabled = false; });
     if (!calm.matches) box.animate([{ transform: 'translateY(10px) scale(.97)', opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
     field.focus();
   }
-  const d = upSheet('card-sheet new-card-sheet', form);
+  const pane = h('div', {}, form);                          // the typed card, or the speech view in its place
+  const d = upSheet('card-sheet new-card-sheet', pane);
   d.addEventListener('close', () => stopListening(true));   // closing the popup stops listening
   grow();
   field.focus();
+
+  // Add by speech: say several to-do's in one go; they're split into a list to check, then all added at once
+  function speak() {
+    const back = () => { stopListening(true); pane.replaceChildren(form); field.focus(); };
+    pane.replaceChildren(speechView(() => d.close(), back));
+  }
+}
+
+// The speech view in the Add popup. Tap the microphone and say your to-do's; each one comes up on a list as it's heard,
+// to fix, bin or add to. Then Not today (all into the To-Do's) or Today (all onto To-Day's). Where the browser can't
+// listen, a box takes the keyboard's own dictation (or typing) instead, split the same way.
+function speechView(close, back) {
+  let items = [], kept = [], busy = false;                    // kept: the list before this round of listening
+  const list = h('ol', { class: 'spoken-list' });
+  const live = h('p', { class: 'spoken-live', 'aria-live': 'polite' });
+  const count = h('p', { class: 'spoken-count' });
+  const choices = [h('button', { class: 'btn secondary', type: 'button', onclick: () => addAll('todo') }, 'Not today'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => addAll('today') }, 'Today')];
+  const actions = h('div', { class: 'actions' }, choices);
+
+  function paintList() {
+    items = items.filter(t => tidyText(t));
+    list.replaceChildren(...items.map((t, i) => {
+      const input = h('input', { class: 'spoken-item', type: 'text', maxlength: 500, 'aria-label': `To-do ${i + 1}`, enterkeyhint: 'done', autocomplete: 'off' });
+      input.value = t;
+      input.addEventListener('input', () => { items[i] = input.value; kept = [...items]; });
+      input.addEventListener('blur', () => { if (!tidyText(input.value)) { items.splice(i, 1); kept = [...items]; paintList(); } });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); input.blur(); } });
+      return h('li', {}, input, h('button', { class: 'row-bin', type: 'button', 'aria-label': `Remove ${t}`, html: ICON.bin,
+        onclick: () => { items.splice(i, 1); kept = [...items]; paintList(); } }));
+    }));
+    const n = items.length;
+    count.textContent = n ? `${n} to-do${n === 1 ? '' : '’s'}` : '';
+    list.hidden = !n;
+    choices.forEach(b => { b.disabled = !n || busy; });
+  }
+
+  // the microphone (where the browser can listen), or a box for the keyboard's dictation
+  let talk;
+  if (SR) {
+    const mic = h('button', { class: 'big-mic', type: 'button', 'aria-label': 'Start listening', html: ICON.mic });
+    const label = h('p', { class: 'mic-label' }, 'Tap to start');
+    const stopped = () => {
+      mic.classList.remove('listening'); mic.setAttribute('aria-label', 'Start listening');
+      label.textContent = items.length ? 'Tap to say more' : 'Tap to start'; live.textContent = '';
+    };
+    mic.addEventListener('click', () => {
+      if (rec) { stopListening(); return; }
+      kept = [...items];
+      const ok = listen((finals, interim) => {
+        items = [...kept, ...finals.flatMap(splitTasks)];
+        live.textContent = interim;
+        paintList();
+      }, stopped);
+      if (!ok) return;
+      mic.classList.add('listening'); mic.setAttribute('aria-label', 'Stop listening');
+      label.textContent = 'Listening… tap when you’re done';
+    });
+    talk = h('div', { class: 'speak-talk' }, mic, label, live);
+  } else {
+    const box = h('textarea', { class: 'spoken-text', rows: 4, 'aria-label': 'Your to-do’s', placeholder: 'Tap the microphone on your keyboard and say them all' });
+    const split = h('button', { class: 'btn secondary', type: 'button', onclick: () => {
+      const more = splitTasks(box.value);
+      if (!more.length) { box.focus(); return; }
+      items = [...items, ...more]; box.value = ''; paintList();
+    } }, 'Make the list');
+    talk = h('div', { class: 'speak-talk typed' }, box, split);
+  }
+
+  async function addAll(into) {
+    const texts = items.map(tidyText).filter(Boolean);
+    if (!texts.length || busy) return;
+    stopListening(true);
+    busy = true; paintList();
+    let added = 0;
+    try {
+      for (const text of texts) {                                // one at a time, so they keep the order they were said in
+        const { card } = await api('POST', '/api/cards', { text, pile: into === 'today' ? 'today' : undefined, at: 'bottom', date: dateKey() });
+        cards.set(card.id, card); added++;
+      }
+    } catch (err) {
+      if (!err.quiet) toast(err.message);
+    }
+    if (added) { backAtIt(); paint(); }
+    if (added < texts.length) {                                  // keep what didn't go in, to try again
+      items = texts.slice(added); busy = false; paintList();
+      return;
+    }
+    close();
+    toast(`${added === 1 ? '1 card' : `${added} cards`} added to your ${into === 'today' ? 'To-Day’s' : 'To-Do’s'}`);
+  }
+
+  paintList();
+  return h('div', { class: 'speak-view' },
+    h('div', { class: 'sheet-top' }, h('button', { class: 'btn quiet type-instead', type: 'button', onclick: back }, h('span', { html: ICON.prev }), 'Type instead'),
+      closeButton('Close', close)),
+    h('h2', {}, 'Speak your to-do’s'),
+    h('p', { class: 'hint' }, 'Say everything on your mind, one after another. Each one becomes its own card.'),
+    talk, count, list, actions);
 }
 
 // A card's sheet (tap a card in Today, or a search result): × and the date button at the top; the name and details, both
